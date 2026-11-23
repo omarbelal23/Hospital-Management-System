@@ -1,0 +1,143 @@
+@HostAddress = http://localhost:5136
+
+###
+
+GET {{HostAddress}}/api/Patients
+Accept: application/json
+
+###
+
+GET {{HostAddress}}/api/Patients/1
+Accept: application/json
+
+###
+
+POST {{HostAddress}}/api/Patients
+Accept: application/json
+Content-Type: application/json
+
+{
+  "name": "John Doe",
+  "age": 30,
+  "gender": "Male",
+  "address": "123 Main St",
+  "phoneNumber": "555-1234"
+}
+
+###
+
+PUT {{HostAddress}}/api/Patients/1
+Accept: application/json
+Content-Type: application/json
+
+{
+  "name": "John Doe",
+  "age": 31,
+  "gender": "Male",
+  "address": "123 Main St",
+  "phoneNumber": "555-1234"
+}
+
+###
+
+DELETE {{HostAddress}}/api/Patients/1
+
+###
+
+GET {{HostAddress}}/api/Patients/adults
+Accept: application/json
+
+###
+
+GET {{HostAddress}}/api/Patients/search?name=John Doe
+Accept: application/json
+
+###
+
+GET {{HostAddress}}/api/Patients/pagination?pageNumber=2&pageSize=10
+Accept: application/json
+
+###
+
+GET {{HostAddress}}/api/Patients/sorted
+Accept: application/json
+
+###
+
+
+GET {{HostAddress}}/api/Doctors
+Accept: application/json
+
+###
+
+GET {{HostAddress}}/api/Doctors/11
+Accept: application/json
+
+###
+
+POST {{HostAddress}}/api/Doctors
+Accept: application/json
+Content-Type: application/json
+
+{
+  "name": "Dr. Omar",
+  "Specialty": "Cardiology",
+  "Patients": [
+    {
+      "name": "John Doe",
+      "age": 30,
+      "gender": "Male",
+      "address": "123 Main St",
+      "phoneNumber": "555-1234"
+    }
+  ]
+}
+
+###
+
+PUT {{HostAddress}}/api/Doctors/2
+Accept: application/json
+Content-Type: application/json
+
+{
+  "name": "Dr. Omar",
+  "Specialty": "Cardiology",
+  "Patients": [
+    {
+      "name": "John Doe",
+      "age": 30,
+      "gender": "Male",
+      "address": "123 Main St",
+      "phoneNumber": "555-1234"
+    }
+  ]
+}
+
+###
+
+DELETE {{HostAddress}}/api/Doctors/4
+
+###
+
+GET {{HostAddress}}/api/Doctors/GetAdultDoctors
+Accept: application/json
+
+###
+
+GET {{HostAddress}}/api/Doctors/search?name=Dr. Omar
+Accept: application/json
+
+###
+GET {{HostAddress}}/api/Doctors/with-patients
+Accept: application/json
+  
+###
+
+GET {{HostAddress}}/api/Doctors/pagination?pageNumber=2&pageSize=10
+Accept: application/json
+
+###
+
+GET {{HostAddress}}/api/Doctors/sorted
+Accept: application/json
+
