@@ -1,0 +1,33 @@
+# .NET and Visual Studio output
+**/bin/
+**/obj/
+**/.vs/
+**/TestResults/
+*.user
+*.suo
+
+# Node and Vite output
+**/node_modules/
+**/dist/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+**/appsettings.*.local.json
+**/secrets.json
+*.pfx
+*.p12
+*.key
+*.pem
+
+# Local IDE/tool state and generated Java runtime bundle
+.claude/
+.qodo/
+Hospital.API/.claude/
+Hospital.API/Models/oracleJdk-27/
+*.log
+**/appsettings.Development.json
+DATABASE-INTEGRITY-REPORT.md
+DEPLOYMENT-READINESS-REPORT.mdDEPLOYMENT-READINESS-REPORT.md
+DEPLOYMENT-READINESS-REPORT.md
