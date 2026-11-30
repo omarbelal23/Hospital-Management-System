@@ -73,3 +73,27 @@ JWT sessions are stateless: client logout removes the token from browser session
 Configure production connection strings, JWT, allowed-host, CORS, and SMTP settings in MonsterASP's protected environment settings. Review and back up before applying pending EF migrations through a separate maintenance operation; the workflow never applies migrations. The MonsterASP workflow runs after successful `Build and test` on `main`, but deploys only when repository variables `MONSTERASP_DEPLOY_ENABLED`, `PRODUCTION_MIGRATIONS_READY`, and `PRODUCTION_CONFIGURATION_READY` are all set to `true`. Add repository secrets `WEBSITE_NAME`, `SERVER_COMPUTER_NAME`, `SERVER_USERNAME`, and `SERVER_PASSWORD` from the MonsterASP Web Deploy settings. The workflow builds/tests both projects, stages the SPA under the API's `wwwroot`, publishes through Web Deploy, and checks `/health`. It does not run when the readiness flags are absent. See [MonsterASP deployment setup](DEPLOYMENT.md) for the production gates.
 
 Production URL currently configured by the owner: https://hospital-management-omar.runasp.net
+## Repository structure
+
+```text
+Hospital.API/             ASP.NET Core API and EF Core migrations
+Hospital.Application/     DTOs, application services, and abstractions
+Hospital.Domain/          Domain entities
+Hospital.Infrastructure/  EF Core, repositories, and security integrations
+Hospital.Client/          React 19 and Vite frontend
+Hospital.Tests/           xUnit backend tests
+Hospital.DemoSeeder/      Guarded synthetic demo database utility
+```
+
+## Clone
+
+```bash
+git clone https://github.com/omarbelal23/Hospital-Management-System.git
+cd Hospital-Management-System
+```
+
+The project is maintained as **MediCore**. For local configuration and migration safety, follow the setup and deployment instructions above rather than applying schema changes to an unspecified database.
+
+## Maintainer
+
+Omar Belal — [@omarbelal23](https://github.com/omarbelal23)
