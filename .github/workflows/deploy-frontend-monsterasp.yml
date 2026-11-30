@@ -1,0 +1,83 @@
+name: Deploy MediCore frontend only
+
+on:
+  workflow_run:
+    workflows: [Build and test]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-frontend:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.conclusion == 'success')
+    runs-on: windows-latest
+    steps:
+      - name: Check out the tested main commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Hospital.Client/package-lock.json
+
+      - name: Test and build the frontend only
+        working-directory: Hospital.Client
+        shell: pwsh
+        run: |
+          npm ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path 'dist/index.html')) { throw 'Vite did not create dist/index.html.' }
+
+      - name: Deploy only the SPA into the ASP.NET static web root
+        uses: rasmusbuchholdt/simply-web-deploy@2.1.0
+        with:
+          website-name: ${{ secrets.WEBSITE_NAME }}
+          server-computer-name: ${{ secrets.SERVER_COMPUTER_NAME }}
+          server-username: ${{ secrets.SERVER_USERNAME }}
+          server-password: ${{ secrets.SERVER_PASSWORD }}
+          source-path: Hospital.Client/dist/
+          target-path: /wwwroot/
+          target-delete: false
+
+      - name: Verify MediCore frontend and API health
+        shell: pwsh
+        run: |
+          $baseUrl = 'https://hospital-management-omar.runasp.net'
+          $healthy = $false
+          for ($attempt = 1; $attempt -le 12; $attempt++) {
+            try {
+              $health = Invoke-RestMethod -Uri "$baseUrl/health" -TimeoutSec 15
+              if ($health.status -eq 'ok') { $healthy = $true; break }
+            } catch { Start-Sleep -Seconds 10 }
+          }
+          if (-not $healthy) { throw 'The API health endpoint did not return status=ok.' }
+
+          $page = Invoke-WebRequest -Uri $baseUrl -TimeoutSec 20
+          if ($page.Content -notmatch '<title>MediCore') {
+            throw 'The live homepage does not contain the MediCore title.'
+          }
+          $assetRefs = [regex]::Matches($page.Content, '(?:src|href)="([^"]+\.(?:js|css|svg))"') |
+            ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique
+          if (-not $assetRefs) { throw 'No built frontend assets were found in the live homepage.' }
+          foreach ($asset in $assetRefs) {
+            $assetUrl = [uri]::new([uri]$baseUrl, $asset)
+            $assetResponse = Invoke-WebRequest -Uri $assetUrl -Method Head -TimeoutSec 20
+            if ($assetResponse.StatusCode -ne 200) { throw "Frontend asset failed to load: $asset" }
+          }
+          Write-Output 'Frontend title, built assets, and API health verified.'
