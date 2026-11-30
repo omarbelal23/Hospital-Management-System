@@ -3,4 +3,6 @@
   <Project Path="Hospital.Domain/Hospital.Domain.csproj" />
   <Project Path="Hospital.Application/Hospital.Application.csproj" />
   <Project Path="Hospital.Infrastructure/Hospital.Infrastructure.csproj" />
+  <Project Path="Hospital.Tests/Hospital.Tests.csproj" />
+  <Project Path="Hospital.DemoSeeder/Hospital.DemoSeeder.csproj" />
 </Solution>

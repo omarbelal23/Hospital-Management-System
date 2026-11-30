@@ -22,6 +22,10 @@ public sealed class PatientPortalController(IPatientPortalService portal) : Cont
         return profile is null ? NotFound(new { message = "Patient profile has not been created yet." }) : Ok(profile);
     }
 
+    [HttpGet("clinical-profile")]
+    public async Task<ActionResult<PatientClinicalProfileDTO>> ClinicalProfile(CancellationToken ct) =>
+        UserId is int id ? Ok(await portal.GetClinicalProfileAsync(id, ct)) : Unauthorized();
+
     [HttpPost("profile")]
     public async Task<IActionResult> CreateProfile(PatientProfileWriteDTO request, CancellationToken ct)
     {
@@ -41,6 +45,10 @@ public sealed class PatientPortalController(IPatientPortalService portal) : Cont
     [HttpGet("doctors")]
     public async Task<ActionResult<List<DoctorSummaryDTO>>> Doctors([FromQuery] string? search, CancellationToken ct) =>
         UserId is int ? Ok(await portal.GetDoctorsAsync(search, ct)) : Unauthorized();
+
+    [HttpGet("doctors/{doctorId:int}/available-slots")]
+    public async Task<ActionResult<List<AvailableSlotDTO>>> AvailableSlots(int doctorId, [FromQuery] DateOnly date, CancellationToken ct) =>
+        UserId is int ? Ok(await portal.GetAvailableSlotsAsync(doctorId, date, ct)) : Unauthorized();
 
     [HttpGet("appointments")]
     public async Task<ActionResult<List<AppointmentDTO>>> Appointments(CancellationToken ct) =>

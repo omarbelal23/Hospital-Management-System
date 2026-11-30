@@ -25,6 +25,14 @@ public sealed class PatientPortalService(IPatientPortalRepository repository) : 
     public async Task<PatientProfileDTO?> GetProfileAsync(int userId, CancellationToken ct = default) =>
         MapOptional(await repository.GetPatientForUserAsync(userId, includeDoctor: true, ct));
 
+    public async Task<PatientClinicalProfileDTO> GetClinicalProfileAsync(int userId, CancellationToken ct = default)
+    {
+        var patient = await RequirePatient(userId, ct);
+        return new(patient.Id, patient.BloodType,
+            (await repository.GetPatientClinicalFactsAsync(patient.Id, ct)).Select(Map).ToList(),
+            (await repository.GetPatientVitalSignsAsync(patient.Id, ct)).Select(Map).ToList());
+    }
+
     public async Task<PatientProfileDTO> CreateProfileAsync(int userId, PatientProfileWriteDTO request, CancellationToken ct = default)
     {
         if (await repository.GetPatientForUserAsync(userId, ct: ct) is not null) throw new ConflictException("A patient profile already exists for this account.");
@@ -43,6 +51,56 @@ public sealed class PatientPortalService(IPatientPortalRepository repository) : 
 
     public async Task<List<DoctorSummaryDTO>> GetDoctorsAsync(string? search, CancellationToken ct = default) =>
         (await repository.GetDoctorDirectoryAsync(search, ct)).Select(d => new DoctorSummaryDTO(d.Id, d.Name, d.Specialty)).ToList();
+
+    public async Task<List<AvailableSlotDTO>> GetAvailableSlotsAsync(int doctorId, DateOnly date, CancellationToken ct = default)
+    {
+        if (date < DateOnly.FromDateTime(DateTime.UtcNow) || date > DateOnly.FromDateTime(DateTime.UtcNow.AddDays(90))) return [];
+        var day = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var schedules = await repository.GetDoctorAvailabilityAsync(doctorId, ct);
+        var schedule = schedules.FirstOrDefault(x => x.DayOfWeek == (int)date.DayOfWeek);
+        if (schedule is null) return [];
+        var from = day.Add(schedule.StartsAtUtc.ToTimeSpan()); var to = day.Add(schedule.EndsAtUtc.ToTimeSpan());
+        var off = await repository.GetDoctorTimeOffAsync(doctorId, from, to, ct);
+        var booked = await repository.GetBookedSlotsAsync(doctorId, from, to, ct);
+        return AvailabilitySlotBuilder.Build(from, to, booked, off, DateTime.UtcNow);
+    }
+
+    public async Task<List<DoctorAvailabilityDTO>> GetDoctorAvailabilityAsync(int userId, CancellationToken ct = default)
+    {
+        var doctor = await RequireDoctor(userId, ct);
+        return (await repository.GetDoctorAvailabilityAsync(doctor.Id, ct)).Select(x => new DoctorAvailabilityDTO(x.DayOfWeek, x.StartsAtUtc, x.EndsAtUtc)).ToList();
+    }
+
+    public async Task<bool> SetDoctorAvailabilityAsync(int userId, IReadOnlyList<DoctorAvailabilityDTO> availability, CancellationToken ct = default)
+    {
+        var doctor = await RequireDoctor(userId, ct);
+        if (availability.Count > 7 || availability.Any(x => x.DayOfWeek is < 0 or > 6 || x.StartsAtUtc >= x.EndsAtUtc
+                || x.StartsAtUtc.Minute % 30 != 0 || x.StartsAtUtc.Second != 0 || x.EndsAtUtc.Minute % 30 != 0 || x.EndsAtUtc.Second != 0)
+            || availability.Select(x => x.DayOfWeek).Distinct().Count() != availability.Count)
+            throw new ArgumentException("Provide at most one valid UTC working-hours range per weekday, aligned to 30-minute slots.");
+        var proposed = availability.ToDictionary(x => x.DayOfWeek);
+        var activeAppointments = (await repository.GetDoctorAppointmentsAsync(doctor.Id, ct))
+            .Where(x => x.StartsAt > DateTime.UtcNow && x.Status is "Pending" or "Confirmed");
+        if (activeAppointments.Any(x => !proposed.TryGetValue((int)x.StartsAt.DayOfWeek, out var hours)
+                || TimeOnly.FromDateTime(x.StartsAt) < hours.StartsAtUtc || TimeOnly.FromDateTime(x.StartsAt.AddMinutes(30)) > hours.EndsAtUtc))
+            throw new ConflictException("The proposed working hours would invalidate a pending or confirmed appointment. Resolve those appointments first.");
+        await repository.ReplaceDoctorAvailabilityAsync(doctor.Id, availability.Select(x => new DoctorAvailability { DoctorId = doctor.Id, DayOfWeek = x.DayOfWeek, StartsAtUtc = x.StartsAtUtc, EndsAtUtc = x.EndsAtUtc }).ToList(), ct);
+        return true;
+    }
+
+    public async Task<bool> AddDoctorTimeOffAsync(int userId, DoctorTimeOffWriteDTO timeOff, CancellationToken ct = default)
+    {
+        var doctor = await RequireDoctor(userId, ct);
+        if (timeOff.StartsAtUtc.Kind == DateTimeKind.Unspecified || timeOff.EndsAtUtc.Kind == DateTimeKind.Unspecified
+            || timeOff.StartsAtUtc >= timeOff.EndsAtUtc || timeOff.StartsAtUtc <= DateTime.UtcNow
+            || (timeOff.EndsAtUtc - timeOff.StartsAtUtc).TotalDays > 31 || timeOff.Reason?.Length > 300)
+            throw new ArgumentException("Provide a future UTC unavailable period no longer than 31 days and a reason up to 300 characters.");
+        var start = timeOff.StartsAtUtc.ToUniversalTime(); var end = timeOff.EndsAtUtc.ToUniversalTime();
+        if ((await repository.GetDoctorAppointmentsAsync(doctor.Id, ct)).Any(x => x.Status is "Pending" or "Confirmed" && x.StartsAt < end && x.StartsAt.AddMinutes(30) > start))
+            throw new ConflictException("This unavailable period overlaps a pending or confirmed appointment. Resolve the appointment first.");
+        await repository.AddDoctorTimeOffAsync(new DoctorTimeOff { DoctorId = doctor.Id, StartsAtUtc = start, EndsAtUtc = end, Reason = timeOff.Reason?.Trim() }, ct);
+        return true;
+    }
 
     public async Task<List<AppointmentDTO>> GetPatientAppointmentsAsync(int userId, CancellationToken ct = default)
     {
@@ -132,9 +190,43 @@ public sealed class PatientPortalService(IPatientPortalRepository repository) : 
     {
         var doctor = await RequireDoctor(userId, ct);
         var patient = await repository.GetAssignedPatientAsync(doctor.Id, patientId, ct); if (patient is null) return null;
-        var record = new MedicalRecord { PatientId = patient.Id, DoctorId = doctor.Id, RecordType = request.RecordType.Trim(), Description = request.Description.Trim() };
+        var record = new MedicalRecord { PatientId = patient.Id, DoctorId = doctor.Id, RecordType = request.RecordType.Trim(), Description = request.Description.Trim(),
+            Diagnosis = request.Diagnosis?.Trim(), ClinicalNotes = request.ClinicalNotes?.Trim(), TreatmentPlan = request.TreatmentPlan?.Trim(),
+            FollowUpRecommendation = request.FollowUpRecommendation?.Trim() };
         repository.AddMedicalRecord(record); await repository.SaveChangesAsync(ct);
-        return new(record.Id, record.RecordType, record.Description, record.RecordedAt, null);
+        return Map(record);
+    }
+    public async Task<PatientClinicalFactDTO?> AddClinicalFactAsync(int userId, int patientId, ClinicalFactCreateDTO request, CancellationToken ct = default)
+    {
+        var doctor = await RequireDoctor(userId, ct);
+        var patient = await repository.GetAssignedPatientAsync(doctor.Id, patientId, ct); if (patient is null) return null;
+        var fact = new PatientClinicalFact { PatientId = patient.Id, DoctorId = doctor.Id, Kind = request.Kind, Name = request.Name.Trim(), Details = request.Details?.Trim() };
+        repository.AddClinicalFact(fact); await repository.SaveChangesAsync(ct); return Map(fact);
+    }
+    public async Task<PatientVitalSignDTO?> AddVitalSignAsync(int userId, int patientId, VitalSignCreateDTO request, CancellationToken ct = default)
+    {
+        if (request.TemperatureCelsius is null && request.PulseBpm is null && request.SystolicMmHg is null && request.DiastolicMmHg is null &&
+            request.RespiratoryRate is null && request.WeightKg is null && request.HeightCm is null && request.OxygenSaturationPercent is null)
+            throw new ArgumentException("Enter at least one vital sign.");
+        if ((request.SystolicMmHg is null) != (request.DiastolicMmHg is null)) throw new ArgumentException("Enter both systolic and diastolic blood pressure.");
+        var doctor = await RequireDoctor(userId, ct);
+        var patient = await repository.GetAssignedPatientAsync(doctor.Id, patientId, ct); if (patient is null) return null;
+        var vital = new PatientVitalSign { PatientId = patient.Id, DoctorId = doctor.Id, TemperatureCelsius = request.TemperatureCelsius,
+            PulseBpm = request.PulseBpm, SystolicMmHg = request.SystolicMmHg, DiastolicMmHg = request.DiastolicMmHg,
+            RespiratoryRate = request.RespiratoryRate, WeightKg = request.WeightKg, HeightCm = request.HeightCm,
+            OxygenSaturationPercent = request.OxygenSaturationPercent };
+        repository.AddVitalSign(vital); await repository.SaveChangesAsync(ct); return Map(vital);
+    }
+    public async Task<bool> SetPatientBloodTypeAsync(int userId, int patientId, string bloodType, CancellationToken ct = default)
+    {
+        var normalized = bloodType.Trim().ToUpperInvariant();
+        if (normalized is not ("A+" or "A-" or "B+" or "B-" or "AB+" or "AB-" or "O+" or "O-" or "UNKNOWN"))
+            throw new ArgumentException("Select a valid blood type.");
+        var doctor = await RequireDoctor(userId, ct);
+        var patient = await repository.GetAssignedPatientAsync(doctor.Id, patientId, ct); if (patient is null) return false;
+        patient.BloodType = normalized;
+        repository.AddClinicalFact(new PatientClinicalFact { PatientId = patient.Id, DoctorId = doctor.Id, Kind = "ImportantNote", Name = "Blood type recorded", Details = normalized });
+        await repository.SaveChangesAsync(ct); return true;
     }
     public async Task<PrescriptionDTO?> AddPrescriptionAsync(int userId, int patientId, PrescriptionCreateDTO request, CancellationToken ct = default)
     {
@@ -163,14 +255,28 @@ public sealed class PatientPortalService(IPatientPortalRepository repository) : 
         ?? throw new NotFoundException("This Doctor account is not linked to a doctor profile.");
     private static void Apply(Patient patient, PatientProfileWriteDTO request)
     {
-        patient.Name = request.Name.Trim(); patient.Age = request.Age; patient.Gender = request.Gender.Trim();
-        patient.Address = request.Address?.Trim(); patient.PhoneNumber = request.PhoneNumber?.Trim();
+        var today = DateTime.UtcNow.Date;
+        if (request.DateOfBirth is null && request.Age is null) throw new ArgumentException("Enter your date of birth.");
+        if (request.DateOfBirth is DateTime dob && (dob.Date > today || dob.Date < today.AddYears(-130))) throw new ArgumentException("Enter a valid date of birth.");
+        patient.Name = request.Name.Trim(); patient.Gender = request.Gender.Trim();
+        if (request.DateOfBirth is DateTime dateOfBirth)
+        {
+            patient.DateOfBirth = dateOfBirth.Date;
+            patient.Age = CalculateAge(dateOfBirth.Date, today);
+        }
+        else patient.Age = request.Age!.Value;
+        patient.Address = request.Address?.Trim(); patient.PhoneNumber = request.PhoneNumber?.Trim(); patient.EmergencyContact = request.EmergencyContact?.Trim();
     }
-    private static PatientProfileDTO Map(Patient p) => new(p.Id, p.Name, p.Age, p.Gender ?? string.Empty, p.Address, p.PhoneNumber,
+    private static PatientProfileDTO Map(Patient p) => new(p.Id, p.Name, p.User?.Email, p.Age, p.DateOfBirth, p.Gender ?? string.Empty,
+        p.Address, p.PhoneNumber, p.EmergencyContact, p.User?.CreatedAtUtc,
         p.DoctorId is null ? null : new DoctorSummaryDTO(p.DoctorId.Value, p.Doctor?.Name, p.Doctor?.Specialty));
     private static PatientProfileDTO? MapOptional(Patient? p) => p is null ? null : Map(p);
     private static AppointmentDTO Map(Appointment a) => new(a.Id, a.DoctorId, a.Doctor?.Name, a.Doctor?.Specialty, a.StartsAt, a.Status, a.Reason);
-    private static MedicalRecordDTO Map(MedicalRecord r) => new(r.Id, r.RecordType, r.Description, r.RecordedAt, r.Doctor?.Name);
+    private static MedicalRecordDTO Map(MedicalRecord r) => new(r.Id, r.RecordType, r.Description, r.Diagnosis, r.ClinicalNotes, r.TreatmentPlan, r.FollowUpRecommendation, r.RecordedAt, r.Doctor?.Name);
+    private static PatientClinicalFactDTO Map(PatientClinicalFact f) => new(f.Id, f.Kind, f.Name, f.Details, f.RecordedAtUtc, f.Doctor?.Name);
+    private static PatientVitalSignDTO Map(PatientVitalSign v) => new(v.Id, v.TemperatureCelsius, v.PulseBpm, v.SystolicMmHg, v.DiastolicMmHg,
+        v.RespiratoryRate, v.WeightKg, v.HeightCm, v.OxygenSaturationPercent, v.RecordedAtUtc, v.Doctor?.Name);
+    private static int CalculateAge(DateTime dob, DateTime today) => today.Year - dob.Year - (today < dob.AddYears(today.Year - dob.Year) ? 1 : 0);
     private static PrescriptionDTO Map(Prescription r) => new(r.Id, r.Medication, r.Dosage, r.Frequency, r.Duration, r.PrescribedAt, r.Doctor?.Name);
     private static LabResultDTO Map(LabResult r) => new(r.Id, r.TestName, r.ResultSummary, r.Status, r.FileName, r.ResultDate, r.Doctor?.Name, r.FileContent is not null);
     private static NotificationDTO Map(PatientNotification n) => new(n.Id, n.Title, n.Message, n.Kind, n.CreatedAt, n.ReadAt);

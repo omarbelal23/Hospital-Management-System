@@ -9,6 +9,8 @@
 # Node and Vite output
 **/node_modules/
 **/dist/
+**/playwright-report/
+**/test-results/
 
 # Local configuration and secrets
 .env
@@ -29,5 +31,6 @@ Hospital.API/Models/oracleJdk-27/
 *.log
 **/appsettings.Development.json
 DATABASE-INTEGRITY-REPORT.md
+work/
 DEPLOYMENT-READINESS-REPORT.mdDEPLOYMENT-READINESS-REPORT.md
 DEPLOYMENT-READINESS-REPORT.md

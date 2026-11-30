@@ -1,17 +1,15 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Activity, ArrowUpRight, Bell, CalendarDays, ClipboardPlus, FileHeart, HeartPulse, LayoutDashboard, LogOut, Menu, Network, Pill, Stethoscope, UserRound, Users, X } from 'lucide-react';
+import { Activity, ArrowUpRight, Bell, Building2, CalendarDays, ClipboardPlus, FileHeart, HeartPulse, LayoutDashboard, LogOut, Menu, Pill, ScrollText, Stethoscope, UserRound, Users, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 
 const navigation = [
-  { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
-  { to: '/patients', label: 'Patients', icon: Users },
-  { to: '/doctors', label: 'Doctors', icon: Stethoscope },
-  { to: '/relationships', label: 'Care relationships', icon: Network },
+  { to: '/dashboard', label: 'My schedule', icon: CalendarDays },
 ];
 const patientNavigation = [
   { to: '/patient', label: 'My overview', icon: LayoutDashboard, end: true },
   { to: '/patient/profile', label: 'My profile', icon: UserRound },
+  { to: '/patient/clinical-profile', label: 'Medical profile', icon: FileHeart },
   { to: '/patient/appointments', label: 'Appointments', icon: CalendarDays },
   { to: '/patient/book', label: 'Book appointment', icon: ClipboardPlus },
   { to: '/patient/history', label: 'Medical history', icon: FileHeart },
@@ -19,21 +17,35 @@ const patientNavigation = [
   { to: '/patient/labs', label: 'Lab results', icon: Activity },
   { to: '/patient/notifications', label: 'Notifications', icon: Bell },
 ];
+const adminNavigation = [
+  { to: '/admin/dashboard', label: 'Overview', icon: LayoutDashboard },
+  { to: '/admin/doctors', label: 'Doctors', icon: Stethoscope },
+  { to: '/admin/departments', label: 'Departments', icon: Building2 },
+  { to: '/admin/specialties', label: 'Specialties', icon: Activity },
+  { to: '/admin/patients', label: 'Patients', icon: Users },
+  { to: '/admin/appointments', label: 'Appointments', icon: CalendarDays },
+  { to: '/admin/audit-logs', label: 'Audit logs', icon: ScrollText },
+];
 
 const titles = {
-  '/dashboard': ['Good morning', 'Here’s what’s happening across your hospital today.'],
+  '/dashboard': ['My schedule', 'Appointments assigned to your clinician account.'],
   '/patient': ['My overview', 'Your personal care information from the hospital API.'],
   '/patient/profile': ['My profile', 'Manage your permitted personal and contact details.'],
+  '/patient/clinical-profile': ['Medical profile', 'Clinical information recorded by your care team.'],
   '/patient/appointments': ['My appointments', 'Review requests and appointment history.'],
   '/patient/book': ['Book an appointment', 'Choose a doctor and request a time.'],
   '/patient/history': ['Medical history', 'Clinical entries from your care team.'],
   '/patient/prescriptions': ['My prescriptions', 'Medication instructions recorded by your doctor.'],
   '/patient/labs': ['Lab results', 'Laboratory results shared with you.'],
   '/patient/notifications': ['Notifications', 'Updates recorded by the hospital system.'],
-  '/patients': ['Patients', 'Manage patient records, care teams, and follow-up details.'],
-  '/doctors': ['Doctors', 'Explore your clinical team and specialty coverage.'],
-  '/relationships': ['Care relationships', 'See which patients are connected to each doctor.'],
   '/access-denied': ['ممنوع الوصول', 'لم تسمح واجهة الـAPI لهذا الحساب بفتح الصفحة المطلوبة.'],
+  '/admin/dashboard': ['Admin overview', 'Live operational metrics across MediCore.'],
+  '/admin/doctors': ['Doctor management', 'Create and manage clinician accounts and profiles.'],
+  '/admin/departments': ['Departments', 'Organize hospital departments and locations.'],
+  '/admin/specialties': ['Specialties', 'Maintain the clinical specialty directory.'],
+  '/admin/patients': ['Patient management', 'Review patient account and contact information.'],
+  '/admin/appointments': ['Appointments', 'Review and manage appointment activity.'],
+  '/admin/audit-logs': ['Audit logs', 'Review append-only administrative activity.'],
 };
 
 export default function AppShell() {
@@ -45,6 +57,8 @@ export default function AppShell() {
   const initials = (user?.name || 'U').split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
   const isDoctor = user?.role?.toLowerCase() === 'doctor';
   const isPatient = user?.role?.toLowerCase() === 'patient';
+  const isAdmin = user?.role?.toLowerCase() === 'admin';
+  const navItems = isAdmin ? adminNavigation : isDoctor ? navigation : patientNavigation;
 
   function logout() {
     signOut();
@@ -56,7 +70,7 @@ export default function AppShell() {
     <aside className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
       <div className="brand-lockup">
         <div className="brand-mark"><HeartPulse size={22} strokeWidth={2.3} /></div>
-        <div><div className="brand-name">Northstar<span>.</span></div><div className="brand-caption">HEALTH SYSTEMS</div></div>
+        <div><div className="brand-name">MediCore<span>.</span></div><div className="brand-caption">HOSPITAL & PATIENT CARE</div></div>
         <button className="icon-button sidebar-close" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X size={18} /></button>
       </div>
       <div className="workspace-switcher">
@@ -64,14 +78,14 @@ export default function AppShell() {
         <div className="workspace-copy"><strong>Hospital workspace</strong><span>Clinical operations</span></div>
         <ArrowUpRight size={15} className="workspace-arrow" />
       </div>
-      {(isDoctor || isPatient) && <><div className="nav-label">{isDoctor ? 'WORKSPACE' : 'PATIENT SERVICES'}</div>
+      {(isDoctor || isPatient || isAdmin) && <><div className="nav-label">{isAdmin ? 'ADMINISTRATION' : isDoctor ? 'WORKSPACE' : 'PATIENT SERVICES'}</div>
       <nav className="primary-nav" aria-label="Primary navigation">
-        {(isDoctor ? navigation : patientNavigation).map(({ to, label, icon: Icon, end }) => <NavLink
+        {navItems.map(({ to, label, icon: Icon, end }) => <NavLink
           to={to} end={end} key={to} onClick={() => setMobileOpen(false)}
           className={({ isActive }) => `nav-link ${isActive ? 'nav-link-active' : ''}`}
         ><Icon size={18} strokeWidth={1.9} /><span>{label}</span>{label === 'Care relationships' && <span className="nav-new">LIVE</span>}</NavLink>)}
       </nav></>}
-      {!isDoctor && !isPatient && <div className="sidebar-access-note"><ShieldLockIcon /><span>حساب غير معروف الصلاحية.</span></div>}
+      {!isDoctor && !isPatient && !isAdmin && <div className="sidebar-access-note"><ShieldLockIcon /><span>حساب غير معروف الصلاحية.</span></div>}
       <div className="sidebar-foot">
         <div className="sidebar-status"><span className="status-dot" /> Role-protected session</div>
         <div className="sidebar-user">
@@ -79,7 +93,7 @@ export default function AppShell() {
           <div className="sidebar-user-info"><strong>{user?.name || 'User account'}</strong><span>{user?.role || 'Unknown'} role</span></div>
           <button className="icon-button sidebar-logout" aria-label="Sign out" onClick={logout}><LogOut size={16} /></button>
         </div>
-        <div className="sidebar-version">NORTHSTAR HEALTH · 01.0</div>
+        <div className="sidebar-version">MEDICORE · 01.0</div>
       </div>
     </aside>
 
@@ -102,7 +116,7 @@ export default function AppShell() {
           <div className="page-date">{new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).format(new Date())}</div>
         </div>
         <Outlet />
-        <footer className="page-footer"><span>Northstar Health Management</span><span>Connected services use your hospital API permissions</span></footer>
+        <footer className="page-footer"><span>MediCore</span><span>Connected services use your hospital API permissions</span></footer>
       </main>
     </div>
   </div>;
