@@ -23,7 +23,7 @@ The production application also needs the usual protected environment settings f
 - `SERVER_USERNAME`
 - `SERVER_PASSWORD`
 
-These values are available from the website's MonsterASP Deploy page after Web Deploy has been enabled. The workflow deploys only after successful CI and the readiness gates; it does not run while any gate is missing. No Web Deploy credentials or GitHub secrets were available in this checkout, so no deployment was attempted or verified.
+These values are available from the website's MonsterASP Deploy page after Web Deploy has been enabled. The workflow deploys only after successful CI and the readiness gates; it does not run while any gate is missing. At the latest deployment audit, GitHub exposed the names of all four repository secrets, but their values are intentionally unreadable and their validity or WebDeploy enablement cannot be confirmed without a deployment attempt. None of the three required repository Actions variables was configured, so the deployment job was skipped. Do not set the migration or configuration readiness variables until the production database, backup, and hosting configuration have been verified.
 
 ## Production rollout checklist
 
