@@ -1,0 +1,85 @@
+name: Deploy to MonsterASP.NET
+
+on:
+  workflow_run:
+    workflows: [Build and test]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      vars.MONSTERASP_DEPLOY_ENABLED == 'true' &&
+      vars.PRODUCTION_MIGRATIONS_READY == 'true' &&
+      vars.PRODUCTION_CONFIGURATION_READY == 'true'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Hospital.Client/package-lock.json
+
+      - name: Restore, build, and test API
+        shell: pwsh
+        run: |
+          dotnet restore Hospital.API.slnx
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet build Hospital.API.slnx --configuration Release --no-restore
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet test Hospital.API.slnx --configuration Release --no-build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Test and build frontend
+        working-directory: Hospital.Client
+        shell: pwsh
+        run: |
+          npm ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Publish API and stage SPA assets
+        shell: pwsh
+        run: |
+          dotnet publish Hospital.API/Hospital.API.csproj --configuration Release --no-restore --output artifacts/publish
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $spaTarget = Join-Path $PWD 'artifacts/publish/wwwroot'
+          New-Item -ItemType Directory -Path $spaTarget -Force | Out-Null
+          Copy-Item -Path 'Hospital.Client/dist/*' -Destination $spaTarget -Recurse -Force
+
+      - name: Deploy to MonsterASP.NET via Web Deploy
+        uses: rasmusbuchholdt/simply-web-deploy@2.1.0
+        with:
+          website-name: ${{ secrets.WEBSITE_NAME }}
+          server-computer-name: ${{ secrets.SERVER_COMPUTER_NAME }}
+          server-username: ${{ secrets.SERVER_USERNAME }}
+          server-password: ${{ secrets.SERVER_PASSWORD }}
+          source-path: artifacts/publish
+
+      - name: Verify deployed health endpoint
+        shell: pwsh
+        run: |
+          $healthUri = 'https://hospital-management-omar.runasp.net/health'
+          $healthy = $false
+          for ($attempt = 1; $attempt -le 12; $attempt++) {
+            try {
+              $response = Invoke-RestMethod -Uri $healthUri -TimeoutSec 15
+              if ($response.status -eq 'ok') { $healthy = $true; break }
+            } catch { Start-Sleep -Seconds 10 }
+          }
+          if (-not $healthy) { throw 'The deployed health endpoint did not return status=ok.' }

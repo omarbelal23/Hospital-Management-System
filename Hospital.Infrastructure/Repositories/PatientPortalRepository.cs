@@ -10,11 +10,15 @@ public sealed class PatientPortalRepository(HospitalDbContext db) : IPatientPort
 {
     public Task<Patient?> GetPatientForUserAsync(int userId, bool includeDoctor = false, CancellationToken ct = default)
     {
-        IQueryable<Patient> query = db.Patients;
+        IQueryable<Patient> query = db.Patients.Include(p => p.User);
         if (includeDoctor) query = query.Include(p => p.Doctor);
         return query.FirstOrDefaultAsync(p => p.UserId == userId, ct);
     }
-    public async Task AddPatientAsync(Patient patient, CancellationToken ct = default) { db.Patients.Add(patient); await db.SaveChangesAsync(ct); }
+    public async Task AddPatientAsync(Patient patient, CancellationToken ct = default)
+    {
+        if (patient.UserId is int userId) patient.User = await db.Users.SingleAsync(u => u.Id == userId, ct);
+        db.Patients.Add(patient); await db.SaveChangesAsync(ct);
+    }
     public Task<List<Doctor>> GetDoctorDirectoryAsync(string? search, CancellationToken ct = default)
     {
         var query = db.Doctors.AsNoTracking();
@@ -28,15 +32,44 @@ public sealed class PatientPortalRepository(HospitalDbContext db) : IPatientPort
     public Task<List<Appointment>> GetPatientAppointmentsAsync(int patientId, CancellationToken ct = default) =>
         db.Appointments.AsNoTracking().Include(a => a.Doctor).Where(a => a.PatientId == patientId).OrderByDescending(a => a.StartsAt).ToListAsync(ct);
 
+    public Task<List<DoctorAvailability>> GetDoctorAvailabilityAsync(int doctorId, CancellationToken ct = default) =>
+        db.DoctorAvailabilities.AsNoTracking().Where(x => x.DoctorId == doctorId).OrderBy(x => x.DayOfWeek).ToListAsync(ct);
+
+    public Task<List<DoctorTimeOff>> GetDoctorTimeOffAsync(int doctorId, DateTime fromUtc, DateTime toUtc, CancellationToken ct = default) =>
+        db.DoctorTimeOffs.AsNoTracking().Where(x => x.DoctorId == doctorId && x.StartsAtUtc < toUtc && x.EndsAtUtc > fromUtc).ToListAsync(ct);
+
+    public Task<List<DateTime>> GetBookedSlotsAsync(int doctorId, DateTime fromUtc, DateTime toUtc, CancellationToken ct = default) =>
+        db.Appointments.AsNoTracking().Where(a => a.DoctorId == doctorId && a.StartsAt < toUtc && a.StartsAt.AddMinutes(30) > fromUtc && a.Status != "Cancelled" && a.Status != "Rejected" && a.Status != "Completed")
+            .Select(a => a.StartsAt).ToListAsync(ct);
+
+    public async Task ReplaceDoctorAvailabilityAsync(int doctorId, IReadOnlyList<DoctorAvailability> availability, CancellationToken ct = default)
+    {
+        var existing = await db.DoctorAvailabilities.Where(x => x.DoctorId == doctorId).ToListAsync(ct);
+        db.DoctorAvailabilities.RemoveRange(existing);
+        await db.DoctorAvailabilities.AddRangeAsync(availability, ct);
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task AddDoctorTimeOffAsync(DoctorTimeOff timeOff, CancellationToken ct = default)
+    {
+        db.DoctorTimeOffs.Add(timeOff);
+        await db.SaveChangesAsync(ct);
+    }
+
     public async Task<bool> TryBookAppointmentAsync(Appointment appointment, PatientNotification notification, DateTime windowStart, DateTime windowEnd, CancellationToken ct = default)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var active = db.Appointments.Where(a => a.Status != "Cancelled" && a.Status != "Rejected" && a.Status != "Completed");
-        var doctorConflict = await active.AnyAsync(a => a.DoctorId == appointment.DoctorId && a.StartsAt > windowStart && a.StartsAt < windowEnd, ct);
-        var patientConflict = await active.AnyAsync(a => a.PatientId == appointment.PatientId && a.StartsAt > windowStart && a.StartsAt < windowEnd, ct);
-        if (doctorConflict || patientConflict) return false;
+        var end = appointment.StartsAt.AddMinutes(30);
+        var scheduled = await db.DoctorAvailabilities.AnyAsync(x => x.DoctorId == appointment.DoctorId && x.DayOfWeek == (int)appointment.StartsAt.DayOfWeek
+            && x.StartsAtUtc <= TimeOnly.FromDateTime(appointment.StartsAt) && x.EndsAtUtc >= TimeOnly.FromDateTime(end), ct);
+        var timeOff = await db.DoctorTimeOffs.AnyAsync(x => x.DoctorId == appointment.DoctorId && x.StartsAtUtc < end && x.EndsAtUtc > appointment.StartsAt, ct);
+        var doctorConflict = await active.AnyAsync(a => a.DoctorId == appointment.DoctorId && a.StartsAt < end && a.StartsAt.AddMinutes(30) > appointment.StartsAt, ct);
+        var patientConflict = await active.AnyAsync(a => a.PatientId == appointment.PatientId && a.StartsAt < end && a.StartsAt.AddMinutes(30) > appointment.StartsAt, ct);
+        if (!scheduled || timeOff || doctorConflict || patientConflict) return false;
         db.Appointments.Add(appointment); db.PatientNotifications.Add(notification);
-        await db.SaveChangesAsync(ct); await transaction.CommitAsync(ct); return true;
+        try { await db.SaveChangesAsync(ct); await transaction.CommitAsync(ct); return true; }
+        catch (DbUpdateException) { return false; }
     }
     public Task<Appointment?> GetPatientAppointmentAsync(int patientId, int appointmentId, CancellationToken ct = default) =>
         db.Appointments.FirstOrDefaultAsync(a => a.Id == appointmentId && a.PatientId == patientId, ct);
@@ -58,8 +91,14 @@ public sealed class PatientPortalRepository(HospitalDbContext db) : IPatientPort
     public Task<Appointment?> GetDoctorAppointmentAsync(int doctorId, int id, CancellationToken ct = default) =>
         db.Appointments.FirstOrDefaultAsync(a => a.Id == id && a.DoctorId == doctorId, ct);
     public Task<Patient?> GetAssignedPatientAsync(int doctorId, int patientId, CancellationToken ct = default) =>
-        db.Patients.FirstOrDefaultAsync(p => p.Id == patientId && p.DoctorId == doctorId, ct);
+        db.Patients.FirstOrDefaultAsync(p => p.Id == patientId && (p.DoctorId == doctorId || db.Appointments.Any(a => a.PatientId == p.Id && a.DoctorId == doctorId)), ct);
+    public Task<List<PatientClinicalFact>> GetPatientClinicalFactsAsync(int patientId, CancellationToken ct = default) =>
+        db.PatientClinicalFacts.AsNoTracking().Include(f => f.Doctor).Where(f => f.PatientId == patientId).OrderByDescending(f => f.RecordedAtUtc).ToListAsync(ct);
+    public Task<List<PatientVitalSign>> GetPatientVitalSignsAsync(int patientId, CancellationToken ct = default) =>
+        db.PatientVitalSigns.AsNoTracking().Include(v => v.Doctor).Where(v => v.PatientId == patientId).OrderByDescending(v => v.RecordedAtUtc).ToListAsync(ct);
     public void AddMedicalRecord(MedicalRecord record) => db.MedicalRecords.Add(record);
+    public void AddClinicalFact(PatientClinicalFact fact) => db.PatientClinicalFacts.Add(fact);
+    public void AddVitalSign(PatientVitalSign vitalSign) => db.PatientVitalSigns.Add(vitalSign);
     public void AddPrescription(Prescription prescription) => db.Prescriptions.Add(prescription);
     public void AddLabResult(LabResult result) => db.LabResults.Add(result);
     public void AddNotification(PatientNotification notification) => db.PatientNotifications.Add(notification);
