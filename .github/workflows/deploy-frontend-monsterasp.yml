@@ -64,8 +64,17 @@ jobs:
 
           $websiteName = $env:WEBSITE_NAME.Trim()
           $server = [UriBuilder]::new($env:SERVER_COMPUTER_NAME.Trim())
-          if ($server.Scheme -ne 'https' -or $server.Port -ne 8172 -or $server.Path -ne '/' -or $server.Query) {
-            throw 'SERVER_COMPUTER_NAME must be the HTTPS MonsterASP server base URL on port 8172, without a path or query.'
+          if ($server.Scheme -ne 'https' -or $server.Port -ne 8172) {
+            throw 'SERVER_COMPUTER_NAME must use HTTPS on MonsterASP Web Deploy port 8172.'
+          }
+          if ($server.Path -ne '/' -and $server.Path -ine '/msdeploy.axd') {
+            throw 'SERVER_COMPUTER_NAME path must be empty or the documented msdeploy.axd endpoint.'
+          }
+          if ($server.Query) {
+            $query = [Uri]::UnescapeDataString($server.Query.TrimStart('?'))
+            if ($query -ine ('site=' + $websiteName)) {
+              throw 'SERVER_COMPUTER_NAME query must be empty or identify the configured MonsterASP site.'
+            }
           }
           $server.Path = 'msdeploy.axd'
           $server.Query = 'site=' + [Uri]::EscapeDataString($websiteName)
