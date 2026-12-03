@@ -103,7 +103,7 @@ jobs:
             'authType=Basic,includeAcls=False'
           $arguments = @(
             '-verb:sync',
-            '-source:contentPath=' + $sourcePath,
+            '-source:contentPath="' + $sourcePath + '"',
             '-dest:' + $destination,
             '-disableLink:AppPoolExtension',
             '-disableLink:ContentExtension',
