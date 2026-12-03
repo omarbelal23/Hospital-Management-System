@@ -91,10 +91,13 @@ jobs:
           $server.Path = 'msdeploy.axd'
           $server.Query = 'site=' + [Uri]::EscapeDataString($websiteName)
           $computerName = $server.Uri.AbsoluteUri
-          $sourcePath = Join-Path $env:GITHUB_WORKSPACE 'Hospital.Client/dist'
-          if (-not (Test-Path -LiteralPath (Join-Path $sourcePath 'index.html'))) {
+          $builtFrontend = Join-Path $env:GITHUB_WORKSPACE 'Hospital.Client/dist'
+          if (-not (Test-Path -LiteralPath (Join-Path $builtFrontend 'index.html'))) {
             throw 'The built frontend index.html is missing.'
           }
+          $sourcePath = Join-Path $env:RUNNER_TEMP 'medicore-spa'
+          New-Item -ItemType Directory -Path $sourcePath -Force | Out-Null
+          Copy-Item -Path (Join-Path $builtFrontend '*') -Destination $sourcePath -Recurse -Force
 
           $destination = 'contentPath=' + $websiteName + '/wwwroot,' +
             'computerName=' + $computerName + ',' +
@@ -103,7 +106,7 @@ jobs:
             'authType=Basic,includeAcls=False'
           $arguments = @(
             '-verb:sync',
-            '-source:contentPath="' + $sourcePath + '"',
+            '-source:contentPath=' + $sourcePath,
             '-dest:' + $destination,
             '-disableLink:AppPoolExtension',
             '-disableLink:ContentExtension',
