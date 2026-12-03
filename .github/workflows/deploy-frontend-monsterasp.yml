@@ -44,16 +44,55 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (-not (Test-Path 'dist/index.html')) { throw 'Vite did not create dist/index.html.' }
 
-      - name: Deploy only the SPA into the ASP.NET static web root
-        uses: rasmusbuchholdt/simply-web-deploy@2.1.0
-        with:
-          website-name: ${{ secrets.WEBSITE_NAME }}
-          server-computer-name: ${{ secrets.SERVER_COMPUTER_NAME }}
-          server-username: ${{ secrets.SERVER_USERNAME }}
-          server-password: ${{ secrets.SERVER_PASSWORD }}
-          source-path: Hospital.Client/dist/
-          target-path: /wwwroot/
-          target-delete: false
+      - name: Deploy only the SPA with MonsterASP Web Deploy
+        shell: pwsh
+        env:
+          WEBSITE_NAME: ${{ secrets.WEBSITE_NAME }}
+          SERVER_COMPUTER_NAME: ${{ secrets.SERVER_COMPUTER_NAME }}
+          SERVER_USERNAME: ${{ secrets.SERVER_USERNAME }}
+          SERVER_PASSWORD: ${{ secrets.SERVER_PASSWORD }}
+        run: |
+          $msdeploy = 'C:\Program Files (x86)\IIS\Microsoft Web Deploy V3\msdeploy.exe'
+          if (-not (Test-Path -LiteralPath $msdeploy)) {
+            throw 'Microsoft Web Deploy is not installed on this runner.'
+          }
+          foreach ($name in 'WEBSITE_NAME', 'SERVER_COMPUTER_NAME', 'SERVER_USERNAME', 'SERVER_PASSWORD') {
+            if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) {
+              throw "Required GitHub Actions secret $name is empty or unavailable."
+            }
+          }
+
+          $websiteName = $env:WEBSITE_NAME.Trim()
+          $server = [UriBuilder]::new($env:SERVER_COMPUTER_NAME.Trim())
+          if ($server.Scheme -ne 'https' -or $server.Port -ne 8172 -or $server.Path -ne '/' -or $server.Query) {
+            throw 'SERVER_COMPUTER_NAME must be the HTTPS MonsterASP server base URL on port 8172, without a path or query.'
+          }
+          $server.Path = 'msdeploy.axd'
+          $server.Query = 'site=' + [Uri]::EscapeDataString($websiteName)
+          $computerName = $server.Uri.AbsoluteUri
+          $sourcePath = Join-Path $env:GITHUB_WORKSPACE 'Hospital.Client/dist'
+          if (-not (Test-Path -LiteralPath (Join-Path $sourcePath 'index.html'))) {
+            throw 'The built frontend index.html is missing.'
+          }
+
+          $destination = 'contentPath=' + $websiteName + '/wwwroot,' +
+            'computerName=' + $computerName + ',' +
+            'userName=' + $env:SERVER_USERNAME + ',' +
+            'password=' + $env:SERVER_PASSWORD + ',' +
+            'authType=Basic,includeAcls=False'
+          $arguments = @(
+            '-verb:sync',
+            '-source:contentPath=' + $sourcePath,
+            '-dest:' + $destination,
+            '-disableLink:AppPoolExtension',
+            '-disableLink:ContentExtension',
+            '-disableLink:CertificateExtension',
+            '-enableRule:DoNotDeleteRule'
+          )
+          & $msdeploy @arguments
+          if ($LASTEXITCODE -ne 0) {
+            throw "Web Deploy failed with exit code $LASTEXITCODE. Check this step's Web Deploy diagnostic output."
+          }
 
       - name: Verify MediCore frontend and API health
         shell: pwsh
