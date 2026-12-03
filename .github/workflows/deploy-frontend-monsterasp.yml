@@ -99,23 +99,21 @@ jobs:
           New-Item -ItemType Directory -Path $sourcePath -Force | Out-Null
           Copy-Item -Path (Join-Path $builtFrontend '*') -Destination $sourcePath -Recurse -Force
 
-          $destination = 'contentPath=' + $websiteName + '/wwwroot,' +
-            'computerName=' + $computerName + ',' +
-            'userName=' + $env:SERVER_USERNAME + ',' +
-            'password=' + $env:SERVER_PASSWORD + ',' +
-            'authType=Basic,includeAcls=False'
-          $arguments = @(
-            '-verb:sync',
-            '-source:contentPath=' + $sourcePath,
-            '-dest:' + $destination,
-            '-disableLink:AppPoolExtension',
-            '-disableLink:ContentExtension',
-            '-disableLink:CertificateExtension',
+          $destination = 'contentPath="' + $websiteName + '/wwwroot",' +
+            'computerName="' + $computerName + '",' +
+            'userName="' + $env:SERVER_USERNAME + '",' +
+            'password="' + $env:SERVER_PASSWORD + '",' +
+            'authType="Basic",includeAcls="False"'
+          $argumentLine = '-verb:sync ' +
+            '-source:contentPath="' + $sourcePath + '" ' +
+            '-dest:' + $destination + ' ' +
+            '-disableLink:AppPoolExtension ' +
+            '-disableLink:ContentExtension ' +
+            '-disableLink:CertificateExtension ' +
             '-enableRule:DoNotDeleteRule'
-          )
-          & $msdeploy @arguments
-          if ($LASTEXITCODE -ne 0) {
-            throw "Web Deploy failed with exit code $LASTEXITCODE. Check this step's Web Deploy diagnostic output."
+          $deployProcess = Start-Process -FilePath $msdeploy -ArgumentList $argumentLine -NoNewWindow -Wait -PassThru
+          if ($deployProcess.ExitCode -ne 0) {
+            throw "Web Deploy failed with exit code $($deployProcess.ExitCode). Check this step's Web Deploy diagnostic output."
           }
 
       - name: Verify MediCore frontend and API health
