@@ -2,6 +2,18 @@
 
 **MediCore — Hospital Management & Patient Care Platform**
 
+**Live demo:** https://hospital-management-omar.runasp.net
+
+## Screenshots
+
+Public pages you can open without an account:
+
+- [Sign-in page](https://hospital-management-omar.runasp.net/login)
+- [Patient registration](https://hospital-management-omar.runasp.net/register)
+- [Privacy notice](https://hospital-management-omar.runasp.net/privacy)
+
+The demo holds only test data.
+
 MediCore is a healthcare operations application built with ASP.NET Core Web API, EF Core, SQL Server, and a React 19/Vite client. The current codebase uses a Clean Architecture split across `Hospital.Domain`, `Hospital.Application`, `Hospital.Infrastructure`, and `Hospital.API`.
 
 ## Current capabilities
