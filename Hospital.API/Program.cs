@@ -118,6 +118,7 @@ app.MapGet("/health/release-preflight", async (IConfiguration configuration, Hos
     var targetConfigured = DisposableDatabaseTarget.IsExactTarget(configuration.GetConnectionString("DefaultConnection"));
     var databaseConnectionSucceeded = false;
     var databaseNameMatched = false;
+    var sqlDataSourceMatched = false;
     var serverNameMatched = false;
     var databaseIdentityVerified = false;
     if (targetConfigured)
@@ -126,6 +127,8 @@ app.MapGet("/health/release-preflight", async (IConfiguration configuration, Hos
         {
             await db.Database.OpenConnectionAsync(cancellationToken);
             databaseConnectionSucceeded = true;
+            var sqlConnection = db.Database.GetDbConnection();
+            sqlDataSourceMatched = DisposableDatabaseTarget.IsExactTarget(sqlConnection.DataSource, sqlConnection.Database);
             await using var command = db.Database.GetDbConnection().CreateCommand();
             command.CommandText = "SELECT DB_NAME(), CONVERT(nvarchar(128), SERVERPROPERTY('ServerName'));";
             await using var reader = await command.ExecuteReaderAsync(cancellationToken);
@@ -133,7 +136,7 @@ app.MapGet("/health/release-preflight", async (IConfiguration configuration, Hos
             {
                 databaseNameMatched = string.Equals(reader.GetString(0), "db83533", StringComparison.OrdinalIgnoreCase);
                 serverNameMatched = string.Equals(reader.GetString(1), "db83533.databaseasp.net", StringComparison.OrdinalIgnoreCase);
-                databaseIdentityVerified = databaseNameMatched && serverNameMatched;
+                databaseIdentityVerified = sqlDataSourceMatched && databaseNameMatched;
             }
         }
         catch
@@ -156,6 +159,7 @@ app.MapGet("/health/release-preflight", async (IConfiguration configuration, Hos
         authorizedDatabaseTargetConfigured = targetConfigured,
         databaseConnectionSucceeded,
         databaseNameMatched,
+        sqlDataSourceMatched,
         serverNameMatched,
         databaseIdentityVerified,
         demoPasswordConfigured = !string.IsNullOrWhiteSpace(configuredPassword) && configuredPassword.Length >= 16 && configuredPassword.Any(char.IsLetter) && configuredPassword.Any(char.IsDigit),

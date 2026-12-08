@@ -170,7 +170,7 @@ jobs:
             $preflight = $preflightResponse.Content | ConvertFrom-Json
             if (-not $preflight.authorizedDatabaseTargetConfigured) { throw 'MonsterASP runtime ConnectionStrings__DefaultConnection does not identify the authorized database target.' }
             if (-not $preflight.databaseConnectionSucceeded) { throw 'The hosted API could not open the configured SQL connection; no schema changes were made.' }
-            if (-not $preflight.databaseNameMatched -or -not $preflight.serverNameMatched) { throw 'The hosted SQL connection reached a server/database other than the explicitly authorized target; no schema changes were made.' }
+            if (-not $preflight.databaseNameMatched -or -not $preflight.sqlDataSourceMatched) { throw 'The hosted SQL connection did not use the confirmed Local Access endpoint and authorized database; no schema changes were made.' }
             if (-not $preflight.databaseIdentityVerified) { throw 'Hosted SQL read-only identity verification was incomplete; no schema changes were made.' }
             if (-not $preflight.demoPasswordConfigured) { throw 'Configure MEDICORE_DEMO_PASSWORD (or the existing BootstrapAdmin__Password) in MonsterASP before dispatching with database rebuild confirmation.' }
             if (-not $preflight.emailProviderConfigured) { Write-Warning 'SMTP is not fully configured; email verification and password reset cannot be confirmed.' }
