@@ -153,5 +153,6 @@ app.MapGet("/health/ready", async (HospitalDbContext db, CancellationToken cance
     }
 }).AllowAnonymous();
 app.MapControllers();
-app.MapFallbackToFile("index.html");
+// The SPA document is public; frontend route guards enforce signed-in page access.
+app.MapFallbackToFile("index.html").AllowAnonymous();
 app.Run();
