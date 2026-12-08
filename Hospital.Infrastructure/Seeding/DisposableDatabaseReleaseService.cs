@@ -23,7 +23,6 @@ public sealed class DisposableDatabaseReleaseService(
     ILogger<DisposableDatabaseReleaseService> logger) : IHostedService
 {
     private const string ExpectedDatabase = "db83533";
-    private const string ExpectedServer = "db83533.databaseasp.net";
     private const string StateTable = "__MediCoreReleaseState";
     private const string MarkerName = ".medicore-disposable-rebuild";
 
@@ -51,11 +50,12 @@ public sealed class DisposableDatabaseReleaseService(
         try
         {
             await db.Database.OpenConnectionAsync(cancellationToken);
+            var sqlConnection = db.Database.GetDbConnection();
+            if (!DisposableDatabaseTarget.IsExactTarget(sqlConnection.DataSource, sqlConnection.Database))
+                throw new InvalidOperationException("The active SQL connection did not use the authorized MonsterASP Local Access endpoint and database; no schema changes were made.");
             var actualDatabase = Convert.ToString(await ScalarAsync(db, "SELECT DB_NAME();", cancellationToken));
-            var actualServer = Convert.ToString(await ScalarAsync(db, "SELECT CONVERT(nvarchar(128), SERVERPROPERTY('ServerName'));", cancellationToken));
-            if (!string.Equals(actualDatabase, ExpectedDatabase, StringComparison.OrdinalIgnoreCase) ||
-                !string.Equals(actualServer, ExpectedServer, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("Connected SQL identity did not exactly match the authorized MediCore database and server; no schema changes were made.");
+            if (!string.Equals(actualDatabase, ExpectedDatabase, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("The connected database identity did not match the authorized MediCore database; no schema changes were made.");
 
             await db.Database.ExecuteSqlRawAsync($"IF OBJECT_ID(N'dbo.[{StateTable}]', N'U') IS NULL CREATE TABLE dbo.[{StateTable}] (Id int NOT NULL CONSTRAINT PK_MediCoreReleaseState PRIMARY KEY CHECK (Id = 1), Status nvarchar(20) NOT NULL, CompletedUtc datetime2 NULL, MigrationCount int NULL, DepartmentCount int NULL, SpecialtyCount int NULL, DoctorCount int NULL, PatientCount int NULL, AppointmentCount int NULL);", cancellationToken);
             var previousStatus = Convert.ToString(await ScalarAsync(db, $"SELECT Status FROM dbo.[{StateTable}] WHERE Id = 1;", cancellationToken));
