@@ -5,6 +5,13 @@ on:
     workflows: [Build and test]
     types: [completed]
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      confirm_disposable_database_rebuild:
+        description: Rebuild only the explicitly authorized MediCore db83533 database
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -12,15 +19,23 @@ permissions:
 jobs:
   deploy:
     if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
       github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
       vars.MONSTERASP_DEPLOY_ENABLED == 'true' &&
       vars.PRODUCTION_MIGRATIONS_READY == 'true' &&
-      vars.PRODUCTION_CONFIGURATION_READY == 'true'
+      vars.PRODUCTION_CONFIGURATION_READY == 'true')
     runs-on: windows-latest
+    concurrency:
+      group: monsterasp-production-deployment
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -56,25 +71,86 @@ jobs:
       - name: Publish API and stage SPA assets
         shell: pwsh
         run: |
-          dotnet publish Hospital.API/Hospital.API.csproj --configuration Release --no-restore --output artifacts/publish
+          $publishPath = Join-Path $env:RUNNER_TEMP 'medicore-api-publish'
+          dotnet publish Hospital.API/Hospital.API.csproj --configuration Release --runtime win-x86 --self-contained false --output $publishPath
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $spaTarget = Join-Path $PWD 'artifacts/publish/wwwroot'
+          # Keep host-provided production configuration in place. Web Deploy will leave
+          # these destination files untouched because the deployment source omits them.
+          Get-ChildItem -Path $publishPath -Filter 'appsettings*.json' -File | Remove-Item -Force
+          $spaTarget = Join-Path $publishPath 'wwwroot'
           New-Item -ItemType Directory -Path $spaTarget -Force | Out-Null
           Copy-Item -Path 'Hospital.Client/dist/*' -Destination $spaTarget -Recurse -Force
+          if ('${{ github.event_name }}' -eq 'workflow_dispatch' -and '${{ inputs.confirm_disposable_database_rebuild }}' -eq 'true') {
+            New-Item -Path (Join-Path $publishPath '.medicore-disposable-rebuild') -ItemType File -Force | Out-Null
+          }
 
-      - name: Deploy to MonsterASP.NET via Web Deploy
-        uses: rasmusbuchholdt/simply-web-deploy@2.1.0
-        with:
-          website-name: ${{ secrets.WEBSITE_NAME }}
-          server-computer-name: ${{ secrets.SERVER_COMPUTER_NAME }}
-          server-username: ${{ secrets.SERVER_USERNAME }}
-          server-password: ${{ secrets.SERVER_PASSWORD }}
-          source-path: artifacts/publish
+      - name: Deploy API package with MonsterASP Web Deploy
+        shell: pwsh
+        env:
+          WEBSITE_NAME: ${{ secrets.WEBSITE_NAME }}
+          SERVER_COMPUTER_NAME: ${{ secrets.SERVER_COMPUTER_NAME }}
+          SERVER_USERNAME: ${{ secrets.SERVER_USERNAME }}
+          SERVER_PASSWORD: ${{ secrets.SERVER_PASSWORD }}
+        run: |
+          $msdeploy = 'C:\Program Files (x86)\IIS\Microsoft Web Deploy V3\msdeploy.exe'
+          if (-not (Test-Path -LiteralPath $msdeploy)) { throw 'Microsoft Web Deploy is not installed on this runner.' }
+          foreach ($name in 'WEBSITE_NAME', 'SERVER_COMPUTER_NAME', 'SERVER_USERNAME', 'SERVER_PASSWORD') {
+            if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) {
+              throw "Required GitHub Actions secret $name is empty or unavailable."
+            }
+          }
+
+          $websiteName = $env:WEBSITE_NAME.Trim()
+          $serverText = $env:SERVER_COMPUTER_NAME.Trim()
+          if ($serverText -match '^http://') { throw 'SERVER_COMPUTER_NAME must use HTTPS.' }
+          if ($serverText -notmatch '^https://') { $serverText = 'https://' + $serverText }
+          $server = [UriBuilder]::new($serverText)
+          if ($server.Scheme -ne 'https') { throw 'SERVER_COMPUTER_NAME must use HTTPS.' }
+          if ($server.Port -eq 443) { $server.Port = 8172 }
+          elseif ($server.Port -ne 8172) { throw 'SERVER_COMPUTER_NAME must use MonsterASP Web Deploy port 8172.' }
+          if ($server.Path -ne '/' -and $server.Path -ine '/msdeploy.axd') {
+            throw 'SERVER_COMPUTER_NAME path must be empty or the documented msdeploy.axd endpoint.'
+          }
+          if ($server.Query) {
+            $query = [Uri]::UnescapeDataString($server.Query.TrimStart('?'))
+            if ($query -ine ('site=' + $websiteName)) {
+              throw 'SERVER_COMPUTER_NAME query must be empty or identify the configured MonsterASP site.'
+            }
+          }
+          $server.Path = 'msdeploy.axd'
+          $server.Query = 'site=' + [Uri]::EscapeDataString($websiteName)
+          $computerName = $server.Uri.AbsoluteUri
+
+          $publishPath = Join-Path $env:RUNNER_TEMP 'medicore-api-publish'
+          if (-not (Test-Path -LiteralPath (Join-Path $publishPath 'Hospital.API.dll'))) {
+            throw 'The published API assembly is missing.'
+          }
+          if (Get-ChildItem -Path $publishPath -Filter 'appsettings*.json' -File) {
+            throw 'Production settings were unexpectedly included in the deployment source.'
+          }
+          $destination = 'contentPath="' + $websiteName + '/wwwroot",' +
+            'computerName="' + $computerName + '",' +
+            'userName="' + $env:SERVER_USERNAME + '",' +
+            'password="' + $env:SERVER_PASSWORD + '",' +
+            'authType="Basic",includeAcls="False"'
+          $argumentLine = '-verb:sync ' +
+            '-source:contentPath="' + $publishPath + '" ' +
+            '-dest:' + $destination + ' ' +
+            '-disableLink:AppPoolExtension ' +
+            '-disableLink:ContentExtension ' +
+            '-disableLink:CertificateExtension ' +
+            '-enableRule:AppOffline ' +
+            '-enableRule:DoNotDeleteRule'
+          $deployProcess = Start-Process -FilePath $msdeploy -ArgumentList $argumentLine -NoNewWindow -Wait -PassThru
+          if ($deployProcess.ExitCode -ne 0) {
+            throw "Web Deploy failed with exit code $($deployProcess.ExitCode). Check this step's Web Deploy diagnostic output."
+          }
 
       - name: Verify deployed health endpoint
         shell: pwsh
         run: |
-          $healthUri = 'https://hospital-management-omar.runasp.net/health'
+          $baseUrl = 'https://hospital-management-omar.runasp.net'
+          $healthUri = "$baseUrl/health"
           $healthy = $false
           for ($attempt = 1; $attempt -le 12; $attempt++) {
             try {
@@ -83,3 +159,40 @@ jobs:
             } catch { Start-Sleep -Seconds 10 }
           }
           if (-not $healthy) { throw 'The deployed health endpoint did not return status=ok.' }
+
+          if ('${{ github.event_name }}' -eq 'workflow_dispatch' -and '${{ inputs.confirm_disposable_database_rebuild }}' -ne 'true') {
+            $preflight = Invoke-RestMethod -Uri "$baseUrl/health/release-preflight" -TimeoutSec 15
+            if (-not $preflight.authorizedDatabaseTargetConfigured) { throw 'MonsterASP runtime ConnectionStrings__DefaultConnection does not identify the authorized database target.' }
+            if (-not $preflight.demoPasswordConfigured) { throw 'Configure MEDICORE_DEMO_PASSWORD (or the existing BootstrapAdmin__Password) in MonsterASP before dispatching with database rebuild confirmation.' }
+            if (-not $preflight.emailProviderConfigured) { Write-Warning 'SMTP is not fully configured; email verification and password reset cannot be confirmed.' }
+            Write-Output 'Runtime release preflight passed; this run did not connect to or modify the database.'
+          } else {
+            $ready = $false
+            for ($attempt = 1; $attempt -le 18; $attempt++) {
+              try {
+                $response = Invoke-RestMethod -Uri "$baseUrl/health/ready" -TimeoutSec 15
+                if ($response.status -eq 'ok') { $ready = $true; break }
+              } catch { Start-Sleep -Seconds 10 }
+            }
+            if (-not $ready) { throw 'The deployed API did not become database-ready with the expected seeded demo records.' }
+
+            # A synthetic login request confirms the email-based DTO is active.
+            $probeBody = @{ email = 'deployment-contract-probe@example.invalid'; password = 'not-a-real-account' } | ConvertTo-Json
+            $probe = Invoke-WebRequest -Uri "$baseUrl/api/user/login" -Method Post -ContentType 'application/json' `
+              -Body $probeBody -SkipHttpErrorCheck -TimeoutSec 20
+            if ([int]$probe.StatusCode -ne 401) {
+              throw "Email login contract verification returned HTTP $([int]$probe.StatusCode); expected 401 for a nonexistent account."
+            }
+          }
+
+          $page = Invoke-WebRequest -Uri $baseUrl -TimeoutSec 20
+          if ($page.Content -notmatch '<title>MediCore') { throw 'The live homepage does not contain the MediCore title.' }
+          $assetRefs = [regex]::Matches($page.Content, '(?:src|href)="([^"?]+\.(?:js|css))') |
+            ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique
+          if (-not $assetRefs) { throw 'No JavaScript or CSS assets were found in the live homepage.' }
+          foreach ($asset in $assetRefs) {
+            $assetUri = [uri]::new([uri]($baseUrl + '/'), $asset)
+            $assetResponse = Invoke-WebRequest -Uri $assetUri -Method Head -TimeoutSec 20
+            if ([int]$assetResponse.StatusCode -ne 200) { throw "Frontend asset failed to load: $asset" }
+          }
+          Write-Output 'API health, email login contract, MediCore title, and frontend assets verified.'

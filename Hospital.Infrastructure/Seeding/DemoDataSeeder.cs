@@ -35,7 +35,7 @@ public static class DemoDataSeeder
     private static readonly string[] Allergies = ["Penicillin", "Latex", "Peanuts", "No known allergies"];
     private static readonly string[] BloodTypes = ["A+", "O+", "B+", "AB+", "A-", "O-"];
 
-    public static async Task<DemoSeedResult> SeedAsync(HospitalDbContext db, IPasswordHasher<User> passwordHasher, CancellationToken ct = default)
+    public static async Task<DemoSeedResult> SeedAsync(HospitalDbContext db, IPasswordHasher<User> passwordHasher, CancellationToken ct = default, string? configuredPassword = null, string? configuredAdminEmail = null)
     {
         var now = DateTime.UtcNow;
         var departments = new List<Department>();
@@ -68,7 +68,7 @@ public static class DemoDataSeeder
         await db.SaveChangesAsync(ct);
 
         var generatedPassword = default(string);
-        var passwordToUse = Environment.GetEnvironmentVariable("MEDICORE_DEMO_PASSWORD");
+        var passwordToUse = configuredPassword ?? Environment.GetEnvironmentVariable("MEDICORE_DEMO_PASSWORD");
         if (!string.IsNullOrEmpty(passwordToUse) && (passwordToUse.Length < 16 || !passwordToUse.Any(char.IsLetter) || !passwordToUse.Any(char.IsDigit)))
             throw new InvalidOperationException("MEDICORE_DEMO_PASSWORD must contain at least 16 characters, including a letter and a number.");
         async Task<User> GetOrCreateUser(string email, string role)
@@ -115,7 +115,7 @@ public static class DemoDataSeeder
         }
         await db.SaveChangesAsync(ct);
 
-        var admin = await GetOrCreateUser("admin@medicore.example.test", "Admin");
+        var admin = await GetOrCreateUser(string.IsNullOrWhiteSpace(configuredAdminEmail) ? "admin@medicore.example.test" : configuredAdminEmail.Trim(), "Admin");
         var patients = new List<Patient>();
         for (var i = 0; i < PatientNames.Length; i++)
         {
