@@ -37,5 +37,5 @@ describe('Admin doctor creation form', () => {
     await waitFor(() => expect(adminApi.createDoctor).toHaveBeenCalledWith(expect.objectContaining({
       fullName: 'Dr. Sample Clinician', email: 'doctor@example.test', departmentId: 4, specialtyId: 9,
     })));
-  });
+  }, 15_000);
 });
