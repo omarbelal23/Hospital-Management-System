@@ -116,18 +116,25 @@ app.MapGet("/health/release-preflight", async (IConfiguration configuration, Hos
 {
     var configuredPassword = configuration["MEDICORE_DEMO_PASSWORD"] ?? configuration["BootstrapAdmin:Password"];
     var targetConfigured = DisposableDatabaseTarget.IsExactTarget(configuration.GetConnectionString("DefaultConnection"));
+    var databaseConnectionSucceeded = false;
+    var databaseNameMatched = false;
+    var serverNameMatched = false;
     var databaseIdentityVerified = false;
     if (targetConfigured)
     {
         try
         {
             await db.Database.OpenConnectionAsync(cancellationToken);
+            databaseConnectionSucceeded = true;
             await using var command = db.Database.GetDbConnection().CreateCommand();
             command.CommandText = "SELECT DB_NAME(), CONVERT(nvarchar(128), SERVERPROPERTY('ServerName'));";
             await using var reader = await command.ExecuteReaderAsync(cancellationToken);
             if (await reader.ReadAsync(cancellationToken))
-                databaseIdentityVerified = string.Equals(reader.GetString(0), "db83533", StringComparison.OrdinalIgnoreCase) &&
-                    string.Equals(reader.GetString(1), "db83533.databaseasp.net", StringComparison.OrdinalIgnoreCase);
+            {
+                databaseNameMatched = string.Equals(reader.GetString(0), "db83533", StringComparison.OrdinalIgnoreCase);
+                serverNameMatched = string.Equals(reader.GetString(1), "db83533.databaseasp.net", StringComparison.OrdinalIgnoreCase);
+                databaseIdentityVerified = databaseNameMatched && serverNameMatched;
+            }
         }
         catch
         {
@@ -147,6 +154,9 @@ app.MapGet("/health/release-preflight", async (IConfiguration configuration, Hos
     {
         status = "ok",
         authorizedDatabaseTargetConfigured = targetConfigured,
+        databaseConnectionSucceeded,
+        databaseNameMatched,
+        serverNameMatched,
         databaseIdentityVerified,
         demoPasswordConfigured = !string.IsNullOrWhiteSpace(configuredPassword) && configuredPassword.Length >= 16 && configuredPassword.Any(char.IsLetter) && configuredPassword.Any(char.IsDigit),
         emailProviderConfigured = emailReady
