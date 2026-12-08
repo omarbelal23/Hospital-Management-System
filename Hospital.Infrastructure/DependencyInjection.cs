@@ -30,7 +30,6 @@ public static class DependencyInjection
         services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
         services.AddScoped<IPasswordHasher<EmailVerification>, PasswordHasher<EmailVerification>>();
         services.AddSingleton(TimeProvider.System);
-        services.AddHostedService<BootstrapAdminHostedService>();
         return services;
     }
 }

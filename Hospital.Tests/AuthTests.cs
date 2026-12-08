@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Reflection;
 using System.Security.Claims;
+using System.Text.Json;
 using Hospital.API.Controllers;
 using Hospital.Application.Abstractions.Repositories;
 using Hospital.Application.Abstractions.Services;
@@ -21,6 +22,21 @@ namespace Hospital.Tests;
 
 public sealed class AuthTests
 {
+    [Fact]
+    public void LoginApiContract_BindsEmailAndPasswordWithoutLegacyUsername()
+    {
+        const string requestJson = "{\"email\":\"patient@example.com\",\"password\":\"SecurePass123\"}";
+        var request = JsonSerializer.Deserialize<LoginDTO>(requestJson, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+
+        Assert.NotNull(request);
+        Assert.Equal("patient@example.com", request.Email);
+        Assert.Equal("SecurePass123", request.Password);
+        Assert.Null(typeof(LoginDTO).GetProperty("Username"));
+        var login = typeof(UserController).GetMethod(nameof(UserController.Login));
+        Assert.NotNull(login);
+        Assert.Equal(typeof(LoginDTO), login.GetParameters().Single().ParameterType);
+    }
+
     [Fact]
     public void RegistrationDto_RejectsMissingConsentAndWeakPassword()
     {

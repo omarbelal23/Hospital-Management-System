@@ -10,6 +10,8 @@ using Microsoft.IdentityModel.Tokens;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Hospital.Infrastructure.Data;
+using Hospital.Infrastructure.Seeding;
+using Hospital.Infrastructure.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -42,7 +44,12 @@ if (string.IsNullOrWhiteSpace(jwtIssuer) || string.IsNullOrWhiteSpace(jwtAudienc
     throw new InvalidOperationException("Jwt:Issuer, Jwt:Audience, and a positive Jwt:DurationInMinutes must be configured.");
 
 builder.Services.AddApplication();
+// Run before BootstrapAdminHostedService, which assumes the Users table exists.
+builder.Services.AddHostedService<DisposableDatabaseReleaseService>();
 builder.Services.AddInfrastructure(builder.Configuration);
+// The release seeder provisions the admin itself. Only retain legacy bootstrap behavior during that guarded release.
+if (File.Exists(Path.Combine(builder.Environment.ContentRootPath, ".medicore-disposable-rebuild")))
+    builder.Services.AddHostedService<BootstrapAdminHostedService>();
 builder.Services.AddControllers();
 builder.Services.AddCors(options =>
 {
@@ -105,6 +112,46 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
+app.MapGet("/health/release-preflight", (IConfiguration configuration) =>
+{
+    var configuredPassword = configuration["MEDICORE_DEMO_PASSWORD"] ?? configuration["BootstrapAdmin:Password"];
+    var smtpUsername = configuration["Email:Smtp:Username"];
+    var emailReady = !string.IsNullOrWhiteSpace(configuration["Email:From"]) &&
+        !string.IsNullOrWhiteSpace(configuration["Email:Smtp:Host"]) &&
+        int.TryParse(configuration["Email:Smtp:Port"], out var port) && port is > 0 and <= 65535 &&
+        (string.IsNullOrWhiteSpace(smtpUsername) || !string.IsNullOrWhiteSpace(configuration["Email:Smtp:Password"]));
+    return Results.Ok(new
+    {
+        status = "ok",
+        authorizedDatabaseTargetConfigured = DisposableDatabaseTarget.IsExactTarget(configuration.GetConnectionString("DefaultConnection")),
+        demoPasswordConfigured = !string.IsNullOrWhiteSpace(configuredPassword) && configuredPassword.Length >= 16 && configuredPassword.Any(char.IsLetter) && configuredPassword.Any(char.IsDigit),
+        emailProviderConfigured = emailReady
+    });
+}).AllowAnonymous();
+app.MapGet("/health/ready", async (HospitalDbContext db, CancellationToken cancellationToken) =>
+{
+    try
+    {
+        if (!await db.Database.CanConnectAsync(cancellationToken) ||
+            (await db.Database.GetPendingMigrationsAsync(cancellationToken)).Any() ||
+            !await db.Users.AsNoTracking().AnyAsync(user => user.Role == "Admin" && user.IsActive, cancellationToken) ||
+            await db.Doctors.AsNoTracking().CountAsync(cancellationToken) != 10 ||
+            await db.Patients.AsNoTracking().CountAsync(cancellationToken) != 40 ||
+            await db.Appointments.AsNoTracking().CountAsync(cancellationToken) != 40 ||
+            await db.DoctorAvailabilities.AsNoTracking().CountAsync(cancellationToken) != 50 ||
+            await db.MedicalRecords.AsNoTracking().CountAsync(cancellationToken) != 40 ||
+            await db.PatientClinicalFacts.AsNoTracking().CountAsync(cancellationToken) != 80 ||
+            await db.PatientVitalSigns.AsNoTracking().CountAsync(cancellationToken) != 40 ||
+            await db.Prescriptions.AsNoTracking().CountAsync(cancellationToken) != 20 ||
+            await db.LabResults.AsNoTracking().CountAsync(cancellationToken) != 14)
+            return Results.Json(new { status = "not_ready" }, statusCode: StatusCodes.Status503ServiceUnavailable);
+        return Results.Ok(new { status = "ok" });
+    }
+    catch
+    {
+        return Results.Json(new { status = "not_ready" }, statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+}).AllowAnonymous();
 app.MapControllers();
 app.MapFallbackToFile("index.html");
 app.Run();
