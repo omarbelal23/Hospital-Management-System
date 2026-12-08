@@ -1,6 +1,7 @@
 using System.Text;
 using System.Threading.RateLimiting;
 using Hospital.API.Middlewares;
+using Hospital.API.Health;
 using Hospital.Application;
 using Hospital.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -11,7 +12,6 @@ using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Hospital.Infrastructure.Data;
 using Hospital.Infrastructure.Seeding;
-using Hospital.Infrastructure.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -44,12 +44,10 @@ if (string.IsNullOrWhiteSpace(jwtIssuer) || string.IsNullOrWhiteSpace(jwtAudienc
     throw new InvalidOperationException("Jwt:Issuer, Jwt:Audience, and a positive Jwt:DurationInMinutes must be configured.");
 
 builder.Services.AddApplication();
-// Run before BootstrapAdminHostedService, which assumes the Users table exists.
-builder.Services.AddHostedService<DisposableDatabaseReleaseService>();
 builder.Services.AddInfrastructure(builder.Configuration);
-// The release seeder provisions the admin itself. Only retain legacy bootstrap behavior during that guarded release.
-if (File.Exists(Path.Combine(builder.Environment.ContentRootPath, ".medicore-disposable-rebuild")))
-    builder.Services.AddHostedService<BootstrapAdminHostedService>();
+// A one-time marker enables only EF's forward migrations. It never drops or seeds data.
+if (File.Exists(Path.Combine(builder.Environment.ContentRootPath, ForwardDatabaseMigrationHostedService.MarkerName)))
+    builder.Services.AddHostedService<ForwardDatabaseMigrationHostedService>();
 builder.Services.AddControllers();
 builder.Services.AddCors(options =>
 {
@@ -170,18 +168,9 @@ app.MapGet("/health/ready", async (HospitalDbContext db, CancellationToken cance
 {
     try
     {
-        if (!await db.Database.CanConnectAsync(cancellationToken) ||
-            (await db.Database.GetPendingMigrationsAsync(cancellationToken)).Any() ||
-            !await db.Users.AsNoTracking().AnyAsync(user => user.Role == "Admin" && user.IsActive, cancellationToken) ||
-            await db.Doctors.AsNoTracking().CountAsync(cancellationToken) != 10 ||
-            await db.Patients.AsNoTracking().CountAsync(cancellationToken) != 40 ||
-            await db.Appointments.AsNoTracking().CountAsync(cancellationToken) != 40 ||
-            await db.DoctorAvailabilities.AsNoTracking().CountAsync(cancellationToken) != 50 ||
-            await db.MedicalRecords.AsNoTracking().CountAsync(cancellationToken) != 40 ||
-            await db.PatientClinicalFacts.AsNoTracking().CountAsync(cancellationToken) != 80 ||
-            await db.PatientVitalSigns.AsNoTracking().CountAsync(cancellationToken) != 40 ||
-            await db.Prescriptions.AsNoTracking().CountAsync(cancellationToken) != 20 ||
-            await db.LabResults.AsNoTracking().CountAsync(cancellationToken) != 14)
+        var canConnect = await db.Database.CanConnectAsync(cancellationToken);
+        var hasPendingMigrations = (await db.Database.GetPendingMigrationsAsync(cancellationToken)).Any();
+        if (!DatabaseReadinessPolicy.IsReady(canConnect, hasPendingMigrations))
             return Results.Json(new { status = "not_ready" }, statusCode: StatusCodes.Status503ServiceUnavailable);
         return Results.Ok(new { status = "ok" });
     }
