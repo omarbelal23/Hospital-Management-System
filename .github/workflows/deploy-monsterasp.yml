@@ -174,7 +174,8 @@ jobs:
             Write-Output 'Runtime release preflight passed; this run did not connect to or modify the database.'
             $contract = Invoke-WebRequest -Uri "$baseUrl/api/user/login" -Method Post -ContentType 'application/json' -Body '{}' -SkipHttpErrorCheck -TimeoutSec 20
             $contractBody = $contract.Content | ConvertFrom-Json
-            if ([int]$contract.StatusCode -ne 400 -or -not $contractBody.errors.Contains('Email') -or $contractBody.errors.Contains('Username')) {
+            $contractErrors = @($contractBody.errors.PSObject.Properties.Name)
+            if ([int]$contract.StatusCode -ne 400 -or $contractErrors -notcontains 'Email' -or $contractErrors -contains 'Username') {
               throw 'The deployed API did not expose the current email-based login validation contract.'
             }
           } else {
