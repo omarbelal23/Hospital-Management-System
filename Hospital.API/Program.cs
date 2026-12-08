@@ -112,9 +112,32 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
-app.MapGet("/health/release-preflight", (IConfiguration configuration) =>
+app.MapGet("/health/release-preflight", async (IConfiguration configuration, HospitalDbContext db, CancellationToken cancellationToken) =>
 {
     var configuredPassword = configuration["MEDICORE_DEMO_PASSWORD"] ?? configuration["BootstrapAdmin:Password"];
+    var targetConfigured = DisposableDatabaseTarget.IsExactTarget(configuration.GetConnectionString("DefaultConnection"));
+    var databaseIdentityVerified = false;
+    if (targetConfigured)
+    {
+        try
+        {
+            await db.Database.OpenConnectionAsync(cancellationToken);
+            await using var command = db.Database.GetDbConnection().CreateCommand();
+            command.CommandText = "SELECT DB_NAME(), CONVERT(nvarchar(128), SERVERPROPERTY('ServerName'));";
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            if (await reader.ReadAsync(cancellationToken))
+                databaseIdentityVerified = string.Equals(reader.GetString(0), "db83533", StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(reader.GetString(1), "db83533.databaseasp.net", StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            databaseIdentityVerified = false;
+        }
+        finally
+        {
+            await db.Database.CloseConnectionAsync();
+        }
+    }
     var smtpUsername = configuration["Email:Smtp:Username"];
     var emailReady = !string.IsNullOrWhiteSpace(configuration["Email:From"]) &&
         !string.IsNullOrWhiteSpace(configuration["Email:Smtp:Host"]) &&
@@ -123,11 +146,12 @@ app.MapGet("/health/release-preflight", (IConfiguration configuration) =>
     return Results.Ok(new
     {
         status = "ok",
-        authorizedDatabaseTargetConfigured = DisposableDatabaseTarget.IsExactTarget(configuration.GetConnectionString("DefaultConnection")),
+        authorizedDatabaseTargetConfigured = targetConfigured,
+        databaseIdentityVerified,
         demoPasswordConfigured = !string.IsNullOrWhiteSpace(configuredPassword) && configuredPassword.Length >= 16 && configuredPassword.Any(char.IsLetter) && configuredPassword.Any(char.IsDigit),
         emailProviderConfigured = emailReady
     });
-}).AllowAnonymous();
+}).AllowAnonymous().RequireRateLimiting("public-auth");
 app.MapGet("/health/ready", async (HospitalDbContext db, CancellationToken cancellationToken) =>
 {
     try

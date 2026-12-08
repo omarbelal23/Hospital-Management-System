@@ -169,11 +169,13 @@ jobs:
             }
             $preflight = $preflightResponse.Content | ConvertFrom-Json
             if (-not $preflight.authorizedDatabaseTargetConfigured) { throw 'MonsterASP runtime ConnectionStrings__DefaultConnection does not identify the authorized database target.' }
+            if (-not $preflight.databaseIdentityVerified) { throw 'Hosted SQL read-only identity verification did not confirm DB_NAME() and SERVERPROPERTY(''ServerName''); no schema changes were made.' }
             if (-not $preflight.demoPasswordConfigured) { throw 'Configure MEDICORE_DEMO_PASSWORD (or the existing BootstrapAdmin__Password) in MonsterASP before dispatching with database rebuild confirmation.' }
             if (-not $preflight.emailProviderConfigured) { Write-Warning 'SMTP is not fully configured; email verification and password reset cannot be confirmed.' }
             Write-Output 'Runtime release preflight passed; this run did not connect to or modify the database.'
             $contract = Invoke-WebRequest -Uri "$baseUrl/api/user/login" -Method Post -ContentType 'application/json' -Body '{}' -SkipHttpErrorCheck -TimeoutSec 20
-            $contractBody = $contract.Content | ConvertFrom-Json
+            $contractText = if ($contract.Content -is [byte[]]) { [System.Text.Encoding]::UTF8.GetString($contract.Content) } else { [string]$contract.Content }
+            $contractBody = $contractText | ConvertFrom-Json
             $contractErrors = @($contractBody.errors.PSObject.Properties.Name)
             if ([int]$contract.StatusCode -ne 400 -or $contractErrors -notcontains 'Email' -or $contractErrors -contains 'Username') {
               throw 'The deployed API did not expose the current email-based login validation contract.'
