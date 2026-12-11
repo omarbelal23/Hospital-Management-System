@@ -12,14 +12,17 @@ All public auth endpoints share a ten-request-per-minute in-process IP rate-limi
 
 ## Email configuration
 
-Development can use the local console delivery mode (`Email:DevelopmentMode=Console`): the OTP is printed to the developer's local console and is never emitted by this path outside Development. Production ignores that mode and requires SMTP host, port, sender, and TLS. SMTP credentials are provided from environment/user-secrets configuration only. Missing provider settings return HTTP 503; the account/challenge remain pending so delivery can be retried after the 60-second cooldown.
+Verification, doctor-invitation, and password-reset codes are hashed before storage, are single-use, expire after ten minutes, and are limited to five validation attempts. Email delivery supports either Resend HTTPS or Gmail SMTP through the same email abstraction and branded HTML/plain-text templates. Set `Email:Provider` to `GmailSmtp` or `Resend`, and set the non-secret `Email:From` and `Email:PublicAppUrl` values. For Gmail SMTP, keep `Email:Gmail:Username` and `Email:Gmail:AppPassword` in .NET User Secrets locally and protected production environment variables (`Email__Gmail__Username`, `Email__Gmail__AppPassword`). The Gmail From address must exactly match the authenticated account. Gmail SMTP uses `smtp.gmail.com:587` with STARTTLS. Google App Passwords require 2-Step Verification and may be unavailable for organization accounts, Advanced Protection, or security-key-only setups. Consumer Gmail has sending limits (up to 500 recipients/messages per day) and no transactional delivery SLA; sending can be restricted by Gmail anti-abuse controls. SMTP sends are not automatically retried because a timeout after submission can make acceptance ambiguous and retrying could duplicate a security code. Missing or invalid provider configuration makes readiness fail and email flows return a safe HTTP 503; the application never logs codes, recipients, or credentials.
 
-Required production environment keys:
+Required production environment keys for Gmail SMTP:
 
-- `Email__From`
-- `Email__Smtp__Host`
-- `Email__Smtp__Port`
-- `Email__Smtp__Username` and `Email__Smtp__Password` when required by the SMTP provider
+- `Email__Provider` (`GmailSmtp`)
+- `Email__Gmail__Username` (full Gmail account address)
+- `Email__Gmail__AppPassword` (secret; never use the account's normal password)
+- `Email__From` (must use the same address as the authenticated Gmail account)
+- `Email__PublicAppUrl` (HTTPS frontend origin)
+
+To use Resend instead, select `Resend` and configure `Email__Resend__ApiKey` plus a sender address on an authenticated domain. Resend does not allow a shared public sender domain.
 
 No production email delivery has been verified in this checkout because provider credentials are not available to this implementation session.
 

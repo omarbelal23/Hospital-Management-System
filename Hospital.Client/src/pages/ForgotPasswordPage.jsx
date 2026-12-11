@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { ArrowRight, Eye, EyeOff, HeartPulse } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { authApi } from '../services/authApi.js';
 import { getApiError } from '../services/http.js';
 
 export default function ForgotPasswordPage() {
-  const [email, setEmail] = useState('');
+  const [searchParams] = useSearchParams();
+  const [email, setEmail] = useState(searchParams.get('email') || '');
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -28,10 +29,7 @@ export default function ForgotPasswordPage() {
         setMessage('Password changed. You can now sign in.');
         setTimeout(() => navigate('/login', { replace: true }), 900);
       }
-    } catch (e) {
-      if (!requested && e.response?.status === 503) { setRequested(true); setMessage('The account recovery request was saved, but email delivery is unavailable. Configure the email provider, wait one minute, then request a fresh code.'); }
-      else setError(getApiError(e));
-    }
+    } catch (e) { setError(getApiError(e)); }
     finally { setBusy(false); }
   }
 

@@ -68,6 +68,54 @@ public sealed class AdminManagementTests
     }
 
     [Fact]
+    public async Task DoctorInvitation_UsesTwentyFourHourExpiryAndSixtySecondResendCooldown()
+    {
+        await using var db = CreateDatabase();
+        db.Departments.Add(new Department { Id = 1, Name = "Cardiology", NormalizedName = "CARDIOLOGY", IsActive = true });
+        db.Specialties.Add(new Specialty { Id = 1, Name = "Cardiology", NormalizedName = "CARDIOLOGY", DepartmentId = 1, IsActive = true });
+        await db.SaveChangesAsync();
+        var clock = new ManualTimeProvider(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
+        var email = new RecordingEmailSender();
+        var service = CreateService(db, email, clock);
+
+        var created = await service.CreateDoctorAsync(ValidDoctor(), 42, null);
+        var initialChallenge = await db.EmailVerifications.SingleAsync();
+        Assert.Equal(clock.GetUtcNow().UtcDateTime.AddHours(24), initialChallenge.ExpiresAtUtc);
+        Assert.Equal("doctor-invitation", email.Purpose);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.ResendDoctorInvitationAsync(created.Doctor.Id, 42, null));
+
+        clock.Advance(TimeSpan.FromSeconds(61));
+        Assert.True(await service.ResendDoctorInvitationAsync(created.Doctor.Id, 42, null));
+        var latestChallenge = await db.EmailVerifications.OrderByDescending(c => c.Id).FirstAsync();
+        Assert.Equal(clock.GetUtcNow().UtcDateTime.AddHours(24), latestChallenge.ExpiresAtUtc);
+
+        clock.Advance(TimeSpan.FromHours(24));
+        var auth = new UserService(new UserRepository(db), new PasswordHasher<User>(), new PasswordHasher<EmailVerification>(),
+            new FixedJwtTokenService(), email, clock);
+        Assert.False((await auth.ActivateDoctorAsync("doctor@example.test", email.Code!, "SecureDoctor12345")).Succeeded);
+        Assert.False((await db.Users.SingleAsync()).EmailVerified);
+    }
+
+    [Fact]
+    public async Task DoctorCreation_ProviderFailureLeavesInvitationPendingForResend()
+    {
+        await using var db = CreateDatabase();
+        db.Departments.Add(new Department { Id = 1, Name = "Cardiology", NormalizedName = "CARDIOLOGY", IsActive = true });
+        db.Specialties.Add(new Specialty { Id = 1, Name = "Cardiology", NormalizedName = "CARDIOLOGY", DepartmentId = 1, IsActive = true });
+        await db.SaveChangesAsync();
+        var email = new RecordingEmailSender { ShouldFail = true };
+        var service = CreateService(db, email);
+
+        var created = await service.CreateDoctorAsync(ValidDoctor(), 42, null);
+
+        Assert.False(created.InvitationSent);
+        Assert.Equal("PendingDelivery", created.InvitationStatus);
+        Assert.Single(await db.Doctors.ToListAsync());
+        Assert.False((await db.Users.SingleAsync()).EmailVerified);
+        Assert.NotEqual(email.Code, (await db.EmailVerifications.SingleAsync()).CodeHash);
+    }
+
+    [Fact]
     public async Task DoctorCreation_RejectsDuplicateEmailAndMedicalLicense()
     {
         await using var db = CreateDatabase();
@@ -145,8 +193,8 @@ public sealed class AdminManagementTests
         return new HospitalDbContext(options);
     }
 
-    private static AdminService CreateService(HospitalDbContext db, IEmailSender email) => new(
-        new AdminRepository(db), new PasswordHasher<User>(), new PasswordHasher<EmailVerification>(), email, TimeProvider.System);
+    private static AdminService CreateService(HospitalDbContext db, IEmailSender email, TimeProvider? clock = null) => new(
+        new AdminRepository(db), new PasswordHasher<User>(), new PasswordHasher<EmailVerification>(), email, clock ?? TimeProvider.System);
 
     private static AdminDoctorWriteDTO ValidDoctor() => new()
     {
@@ -157,8 +205,23 @@ public sealed class AdminManagementTests
     private sealed class RecordingEmailSender : IEmailSender
     {
         public string? Code { get; private set; }
+        public string? Purpose { get; private set; }
+        public bool ShouldFail { get; init; }
         public Task SendVerificationCodeAsync(string email, string code, string purpose, CancellationToken ct = default)
-        { Code = code; return Task.CompletedTask; }
+        {
+            Code = code;
+            Purpose = purpose;
+            return ShouldFail
+                ? Task.FromException(new EmailProviderUnavailableException("test provider unavailable"))
+                : Task.CompletedTask;
+        }
+    }
+
+    private sealed class ManualTimeProvider(DateTimeOffset now) : TimeProvider
+    {
+        private DateTimeOffset _now = now;
+        public override DateTimeOffset GetUtcNow() => _now;
+        public void Advance(TimeSpan duration) => _now += duration;
     }
 
     private sealed class FixedJwtTokenService : IJwtTokenService
