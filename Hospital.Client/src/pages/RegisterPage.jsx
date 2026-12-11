@@ -24,7 +24,7 @@ export default function RegisterPage() {
       navigate(`/verify-email?email=${encodeURIComponent(form.email.trim())}`, { replace: true });
     } catch (requestError) {
       if (requestError.response?.status === 503) {
-        navigate(`/verify-email?email=${encodeURIComponent(form.email.trim())}`, { replace: true, state: { notice: 'Your account was saved, but the email provider did not confirm delivery. Wait one minute, then use Resend code after email delivery is configured.' } });
+        navigate(`/verify-email?email=${encodeURIComponent(form.email.trim())}`, { replace: true, state: { notice: 'Your account was saved, but the email provider did not confirm delivery. Wait one minute, then try sending a new verification code.' } });
       } else setError(getApiError(requestError));
     }
     finally { setBusy(false); }

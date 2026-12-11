@@ -60,16 +60,18 @@ public sealed class UserController : ControllerBase
     [EnableRateLimiting("public-auth")]
     public async Task<IActionResult> ResendVerification(EmailRequestDTO request)
     {
-        try { return Flow(await _userService.ResendVerificationAsync(request.Email, HttpContext.RequestAborted)); }
-        catch (EmailProviderUnavailableException ex) { return StatusCode(503, new { message = ex.Message }); }
+        try { await _userService.ResendVerificationAsync(request.Email, HttpContext.RequestAborted); }
+        catch (EmailProviderUnavailableException) { /* Delivery diagnostics are logged by the provider; keep this endpoint non-enumerating. */ }
+        return Ok(new AuthFlowResult(true, "If the account can receive a verification message, one will be sent."));
     }
 
     [HttpPost("forgot-password")]
     [EnableRateLimiting("public-auth")]
     public async Task<IActionResult> ForgotPassword(EmailRequestDTO request)
     {
-        try { return Flow(await _userService.RequestPasswordResetAsync(request.Email, HttpContext.RequestAborted)); }
-        catch (EmailProviderUnavailableException ex) { return StatusCode(503, new { message = ex.Message }); }
+        try { await _userService.RequestPasswordResetAsync(request.Email, HttpContext.RequestAborted); }
+        catch (EmailProviderUnavailableException) { /* Delivery diagnostics are logged by the provider; keep this endpoint non-enumerating. */ }
+        return Ok(new AuthFlowResult(true, "If the verified account exists, a reset code will be sent."));
     }
 
     [HttpPost("reset-password")]

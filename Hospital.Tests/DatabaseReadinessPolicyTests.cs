@@ -6,12 +6,13 @@ namespace Hospital.Tests;
 public sealed class DatabaseReadinessPolicyTests
 {
     [Theory]
-    [InlineData(false, false, false)]
-    [InlineData(true, true, false)]
-    [InlineData(false, true, false)]
-    [InlineData(true, false, true)]
-    public void IsReady_RequiresConnectionAndNoPendingMigrations(bool canConnect, bool hasPendingMigrations, bool expected)
+    [InlineData(false, false, true, false)]
+    [InlineData(true, true, true, false)]
+    [InlineData(false, true, true, false)]
+    [InlineData(true, false, false, false)]
+    [InlineData(true, false, true, true)]
+    public void IsReady_RequiresConnectionNoPendingMigrationsAndEmailProvider(bool canConnect, bool hasPendingMigrations, bool emailProviderConfigured, bool expected)
     {
-        Assert.Equal(expected, DatabaseReadinessPolicy.IsReady(canConnect, hasPendingMigrations));
+        Assert.Equal(expected, DatabaseReadinessPolicy.IsReady(canConnect, hasPendingMigrations, emailProviderConfigured));
     }
 }

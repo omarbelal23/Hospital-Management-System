@@ -146,11 +146,8 @@ app.MapGet("/health/release-preflight", async (IConfiguration configuration, Hos
             await db.Database.CloseConnectionAsync();
         }
     }
-    var smtpUsername = configuration["Email:Smtp:Username"];
-    var emailReady = !string.IsNullOrWhiteSpace(configuration["Email:From"]) &&
-        !string.IsNullOrWhiteSpace(configuration["Email:Smtp:Host"]) &&
-        int.TryParse(configuration["Email:Smtp:Port"], out var port) && port is > 0 and <= 65535 &&
-        (string.IsNullOrWhiteSpace(smtpUsername) || !string.IsNullOrWhiteSpace(configuration["Email:Smtp:Password"]));
+    var emailReady = Hospital.Infrastructure.Security.EmailProviderConfiguration.IsConfigured(
+        configuration, app.Environment);
     return Results.Ok(new
     {
         status = "ok",
@@ -170,7 +167,9 @@ app.MapGet("/health/ready", async (HospitalDbContext db, CancellationToken cance
     {
         var canConnect = await db.Database.CanConnectAsync(cancellationToken);
         var hasPendingMigrations = (await db.Database.GetPendingMigrationsAsync(cancellationToken)).Any();
-        if (!DatabaseReadinessPolicy.IsReady(canConnect, hasPendingMigrations))
+        var emailProviderConfigured = Hospital.Infrastructure.Security.EmailProviderConfiguration.IsConfigured(
+            app.Configuration, app.Environment);
+        if (!DatabaseReadinessPolicy.IsReady(canConnect, hasPendingMigrations, emailProviderConfigured))
             return Results.Json(new { status = "not_ready" }, statusCode: StatusCodes.Status503ServiceUnavailable);
         return Results.Ok(new { status = "ok" });
     }
