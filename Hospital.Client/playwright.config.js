@@ -24,7 +24,6 @@ export default defineConfig({
         Jwt__Key: 'MediCore.Local.Playwright.Only.Signing.Key.2026.Demo.Test.Only',
         Jwt__Issuer: 'MediCoreLocalE2E', Jwt__Audience: 'MediCoreLocalE2EClient', Jwt__DurationInMinutes: '15',
         AllowedHosts: 'localhost;127.0.0.1', Cors__AllowedOrigins__0: 'http://127.0.0.1:5173',
-        Email__DevelopmentMode: 'Console',
       },
     },
     {
