@@ -19,7 +19,11 @@ permissions:
 jobs:
   deploy:
     if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main' &&
+      vars.MONSTERASP_DEPLOY_ENABLED == 'true' &&
+      vars.PRODUCTION_MIGRATIONS_READY == 'true' &&
+      vars.PRODUCTION_CONFIGURATION_READY == 'true') ||
       (github.event_name == 'workflow_run' &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
@@ -172,6 +176,11 @@ jobs:
             }
             if (-not $ready) { throw 'The hosted API did not complete the explicitly requested forward-only migration set.' }
 
+            $emailPreflight = Invoke-RestMethod -Uri "$baseUrl/health/release-preflight" -TimeoutSec 15
+            if (-not $emailPreflight.emailProviderConfigured) {
+              throw 'The configured email provider is incomplete; email verification and password reset are not ready.'
+            }
+
             $probeBody = @{ email = 'deployment-contract-probe@example.invalid'; password = 'not-a-real-account' } | ConvertTo-Json
             $probe = Invoke-WebRequest -Uri "$baseUrl/api/user/login" -Method Post -ContentType 'application/json' `
               -Body $probeBody -SkipHttpErrorCheck -TimeoutSec 20
@@ -188,7 +197,7 @@ jobs:
             if (-not $preflight.databaseConnectionSucceeded) { throw 'The hosted API could not open the configured SQL connection; no schema changes were made.' }
             if (-not $preflight.databaseNameMatched -or -not $preflight.sqlDataSourceMatched) { throw 'The hosted SQL connection did not use the confirmed Local Access endpoint and authorized database; no schema changes were made.' }
             if (-not $preflight.databaseIdentityVerified) { throw 'Hosted SQL read-only identity verification was incomplete; no schema changes were made.' }
-            if (-not $preflight.emailProviderConfigured) { Write-Warning 'SMTP is not fully configured; email verification and password reset cannot be confirmed.' }
+            if (-not $preflight.emailProviderConfigured) { throw 'The configured email provider is incomplete; email verification and password reset are not ready.' }
             Write-Output 'Runtime release preflight passed; this run did not connect to or modify the database.'
             $contract = Invoke-WebRequest -Uri "$baseUrl/api/user/login" -Method Post -ContentType 'application/json' -Body '{}' -SkipHttpErrorCheck -TimeoutSec 20
             $contractText = if ($contract.Content -is [byte[]]) { [System.Text.Encoding]::UTF8.GetString($contract.Content) } else { [string]$contract.Content }

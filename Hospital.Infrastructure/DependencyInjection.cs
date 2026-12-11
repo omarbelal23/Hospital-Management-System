@@ -26,10 +26,27 @@ public static class DependencyInjection
         services.AddScoped<IAdminRepository, AdminRepository>();
         services.AddScoped<IPatientPortalRepository, PatientPortalRepository>();
         services.AddScoped<IJwtTokenService, JwtTokenService>();
-        services.AddScoped<IEmailSender, ConfigurableEmailSender>();
+        services.AddHttpClient<ResendEmailSender>(client => client.Timeout = TimeSpan.FromSeconds(15));
+        services.AddTransient<GmailSmtpEmailSender>();
+        services.AddScoped<IEmailSender>(serviceProvider =>
+        {
+            var provider = configuration["Email:Provider"];
+            return provider?.ToLowerInvariant() switch
+            {
+                "resend" => serviceProvider.GetRequiredService<ResendEmailSender>(),
+                "gmailsmtp" => serviceProvider.GetRequiredService<GmailSmtpEmailSender>(),
+                _ => new UnconfiguredEmailSender()
+            };
+        });
         services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
         services.AddScoped<IPasswordHasher<EmailVerification>, PasswordHasher<EmailVerification>>();
         services.AddSingleton(TimeProvider.System);
         return services;
     }
+}
+
+internal sealed class UnconfiguredEmailSender : IEmailSender
+{
+    public Task SendVerificationCodeAsync(string email, string code, string purpose, CancellationToken ct = default) =>
+        Task.FromException(new EmailProviderUnavailableException("Email delivery provider is not configured."));
 }
