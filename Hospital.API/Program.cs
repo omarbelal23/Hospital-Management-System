@@ -48,6 +48,9 @@ builder.Services.AddInfrastructure(builder.Configuration);
 // A one-time marker enables only EF's forward migrations. It never drops or seeds data.
 if (File.Exists(Path.Combine(builder.Environment.ContentRootPath, ForwardDatabaseMigrationHostedService.MarkerName)))
     builder.Services.AddHostedService<ForwardDatabaseMigrationHostedService>();
+// The bootstrap is a no-op unless protected BootstrapAdmin credentials are present.
+// Register it after any explicitly enabled forward migrations so its insert uses the current schema.
+builder.Services.AddHostedService<Hospital.Infrastructure.Security.BootstrapAdminHostedService>();
 builder.Services.AddControllers();
 builder.Services.AddCors(options =>
 {
