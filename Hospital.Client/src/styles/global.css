@@ -1186,12 +1186,12 @@ h1, h2, h3, h4, p { margin-top: 0; }
 
 /* -------------------------------------------- admin tables as cards on phones */
 @media (max-width: 720px) {
-  .admin-table-card::after { display: none; }
-  .admin-table-card .table-scroll { overflow: visible; }
-  .admin-table-card .data-table { display: block; min-width: 0; }
-  .admin-table-card .data-table thead { display: none; }
-  .admin-table-card .data-table tbody { display: grid; gap: 10px; padding: 10px; }
-  .admin-table-card .data-table tr {
+  :is(.admin-table-card, .chart-table-card)::after { display: none; }
+  :is(.admin-table-card, .chart-table-card) .table-scroll { overflow: visible; }
+  :is(.admin-table-card, .chart-table-card) .data-table { display: block; min-width: 0; }
+  :is(.admin-table-card, .chart-table-card) .data-table thead { display: none; }
+  :is(.admin-table-card, .chart-table-card) .data-table tbody { display: grid; gap: 10px; padding: 10px; }
+  :is(.admin-table-card, .chart-table-card) .data-table tr {
     background: var(--paper);
     border: 1px solid var(--line);
     border-radius: var(--radius);
@@ -1199,8 +1199,8 @@ h1, h2, h3, h4, p { margin-top: 0; }
     gap: 7px;
     padding: 12px 14px;
   }
-  .admin-table-card .data-table tr:hover { background: var(--paper); }
-  .admin-table-card .data-table td {
+  :is(.admin-table-card, .chart-table-card) .data-table tr:hover { background: var(--paper); }
+  :is(.admin-table-card, .chart-table-card) .data-table td {
     align-items: baseline;
     border: 0;
     display: flex;
@@ -1210,7 +1210,7 @@ h1, h2, h3, h4, p { margin-top: 0; }
     padding: 0;
     white-space: normal;
   }
-  .admin-table-card .data-table td::before {
+  :is(.admin-table-card, .chart-table-card) .data-table td::before {
     color: var(--ink-400);
     content: attr(data-label);
     flex: 0 0 38%;
@@ -1220,12 +1220,21 @@ h1, h2, h3, h4, p { margin-top: 0; }
     text-transform: uppercase;
   }
   /* The first cell is the record's identity: give it the full width. */
-  .admin-table-card .data-table td:first-child { align-items: flex-start; display: block; padding-bottom: 8px; }
-  .admin-table-card .data-table td:first-child::before { display: none; }
-  .admin-table-card .data-table td:first-child strong,
-  .admin-table-card .data-table td:first-child a { font-size: var(--fs-md); }
-  .admin-table-card .data-table td[data-label="Actions"] { justify-content: flex-start; }
-  .admin-table-card .data-table td[data-label="Actions"]::before { flex: 0 0 auto; }
-  .admin-table-card .data-table td[data-label="Actions"] .admin-row-actions { flex: 1; justify-content: flex-end; }
-  .admin-table-card .admin-empty { min-height: 160px; }
+  :is(.admin-table-card, .chart-table-card) .data-table td:first-child { align-items: flex-start; display: block; padding-bottom: 8px; }
+  :is(.admin-table-card, .chart-table-card) .data-table td:first-child::before { display: none; }
+  :is(.admin-table-card, .chart-table-card) .data-table td:first-child strong,
+  :is(.admin-table-card, .chart-table-card) .data-table td:first-child a { font-size: var(--fs-md); }
+  :is(.admin-table-card, .chart-table-card) .data-table td[data-label="Actions"] { justify-content: flex-start; }
+  :is(.admin-table-card, .chart-table-card) .data-table td[data-label="Actions"]::before { flex: 0 0 auto; }
+  :is(.admin-table-card, .chart-table-card) .data-table td[data-label="Actions"] .admin-row-actions { flex: 1; justify-content: flex-end; }
+  :is(.admin-table-card, .chart-table-card) .admin-empty { min-height: 160px; }
 }
+
+/* ------------------------------------------- file inputs and chart entry forms */
+input[type="file"] { background: var(--paper-muted); border: 1px dashed var(--line-strong); border-radius: var(--radius); color: var(--ink-500); cursor: pointer; font-size: var(--fs-sm); max-width: 100%; padding: 9px 12px; width: 100%; }
+input[type="file"]::file-selector-button { background: var(--paper); border: 1px solid var(--line-strong); border-radius: 8px; color: var(--ink-700); cursor: pointer; font: inherit; font-size: var(--fs-xs); font-weight: 600; margin-right: 12px; padding: 6px 11px; }
+input[type="file"]::file-selector-button:hover { border-color: var(--ink-300); color: var(--ink-900); }
+input[type="file"]:focus-visible { border-color: var(--accent); outline: 2px solid rgba(11, 111, 99, .22); outline-offset: 1px; }
+.chart-entry-form { background: var(--paper-muted); border: 1px solid var(--line-soft); border-radius: var(--radius); padding: var(--sp-4); }
+.chart-entry-form .form-actions { margin-top: 2px; }
+.chart-table-card .data-table td { vertical-align: top; }

@@ -7,11 +7,12 @@ import { getApiError } from '../services/http.js';
 
 export default function ForgotPasswordPage() {
   const [searchParams] = useSearchParams();
-  const [step, setStep] = useState('code');
+  const linkedTicket = searchParams.get('ticket') || '';
+  const [step, setStep] = useState(linkedTicket ? 'password' : 'code');
   const [email, setEmail] = useState(searchParams.get('email') || '');
   const [code, setCode] = useState('');
-  const [sentTo, setSentTo] = useState('');
-  const [ticket, setTicket] = useState('');
+  const [sentTo, setSentTo] = useState(searchParams.get('email') || '');
+  const [ticket, setTicket] = useState(linkedTicket);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [message, setMessage] = useState('');
