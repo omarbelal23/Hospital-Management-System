@@ -51,6 +51,9 @@ export default function ForgotPasswordPage() {
   }
 
   const codeComplete = code.length === 6;
+  // On step one the address is the field itself, so an empty line reading
+  // "no email yet" would just look broken; it appears once there is one.
+  const hasAccountLine = Boolean(email.trim());
   const stepNumber = STEPS.findIndex((entry) => entry.key === step) + 1;
 
   async function requestCode() {
@@ -69,7 +72,9 @@ export default function ForgotPasswordPage() {
 
   async function sendCode(event) {
     event.preventDefault();
-    if (await requestCode()) { setCode(''); setStep('code'); }
+    // The "a code will be sent" note belongs to the moment of the request, not
+    // to the screen where the code is already being typed.
+    if (await requestCode()) { setCode(''); setMessage(''); setStep('code'); }
   }
 
   async function resendCode() {
@@ -110,11 +115,11 @@ export default function ForgotPasswordPage() {
     <header className="register-header"><Link className="auth-brand auth-brand-dark" to="/login"><span className="auth-brand-mark"><HeartPulse size={22} /></span><span>MediCore<span className="brand-period">.</span></span></Link><span className="register-portal">ACCOUNT RECOVERY</span></header>
     <main className="register-card">
       <Link className="back-link" to="/login">← Back to sign in</Link>
-      <div className="reset-identity">
+      {hasAccountLine && <div className="reset-identity">
         <span className="reset-identity-mark" aria-hidden="true"><Mail size={16} /></span>
-        <span className="reset-identity-text"><span>Resetting password for</span><strong>{email.trim() || 'No account email yet'}</strong></span>
+        <span className="reset-identity-text"><span>Resetting password for</span><strong>{email.trim()}</strong></span>
         {step !== 'email' && <button className="link-button" type="button" onClick={changeEmail}>Change</button>}
-      </div>
+      </div>}
       <ol className="reset-steps" aria-label="Password reset progress">
         {STEPS.map((entry, index) => {
           const position = index + 1;
