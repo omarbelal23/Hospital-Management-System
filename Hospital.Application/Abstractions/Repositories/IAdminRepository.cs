@@ -5,7 +5,7 @@ namespace Hospital.Application.Abstractions.Repositories;
 
 public interface IAdminRepository
 {
-    Task<AdminOverviewDTO> GetOverviewAsync(DateTime utcToday, CancellationToken ct = default);
+    Task<AdminOverviewDTO> GetOverviewAsync(DateTime todayStartUtc, DateTime todayEndUtc, CancellationToken ct = default);
     Task<AdminPageDTO<AdminDoctorDTO>> GetDoctorsAsync(string? search, int? departmentId, int? specialtyId, bool? active, int page, int size, CancellationToken ct = default);
     Task<AdminDoctorDTO?> GetDoctorAsync(int id, CancellationToken ct = default);
     Task<bool> EmailExistsAsync(string normalizedEmail, CancellationToken ct = default);
@@ -33,6 +33,6 @@ public interface IAdminRepository
     Task<AdminPatientDTO?> GetPatientAsync(int id, CancellationToken ct = default);
     Task<bool> SetPatientActiveAsync(int id, bool active, AdminAuditLog audit, CancellationToken ct = default);
     Task<AdminPageDTO<AdminAppointmentDTO>> GetAppointmentsAsync(string? search, DateTime? from, DateTime? to, int? doctorId, int? patientId, int? departmentId, string? status, int page, int size, CancellationToken ct = default);
-    Task<bool> CancelAppointmentAsync(int id, string reason, AdminAuditLog audit, CancellationToken ct = default);
+    Task<bool> CancelAppointmentAsync(int id, string reason, DateTime nowUtc, AdminAuditLog audit, CancellationToken ct = default);
     Task<AdminPageDTO<AdminAuditDTO>> GetAuditLogsAsync(string? search, DateTime? from, DateTime? to, int page, int size, CancellationToken ct = default);
 }

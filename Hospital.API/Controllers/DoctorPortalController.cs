@@ -35,6 +35,14 @@ public sealed class DoctorPortalController(IPatientPortalService portal) : Contr
         return status is null ? NotFound() : Ok(new { id, status });
     }
 
+    [HttpGet("patients/{patientId:int}/chart")]
+    public async Task<IActionResult> PatientChart(int patientId, CancellationToken ct)
+    {
+        if (UserId is not int userId) return Unauthorized();
+        var chart = await portal.GetPatientChartAsync(userId, patientId, ct);
+        return chart is null ? NotFound(new { message = "Patient is not connected to this doctor's care." }) : Ok(chart);
+    }
+
     [HttpPost("patients/{patientId:int}/medical-history")]
     public async Task<IActionResult> AddMedicalRecord(int patientId, MedicalRecordCreateDTO request, CancellationToken ct)
     {

@@ -25,6 +25,7 @@ public interface IPatientPortalService
     Task<bool> MarkNotificationReadAsync(int userId, int id, CancellationToken ct = default);
     Task<List<DoctorAppointmentDTO>> GetDoctorAppointmentsAsync(int userId, CancellationToken ct = default);
     Task<string?> UpdateAppointmentStatusAsync(int userId, int id, string status, CancellationToken ct = default);
+    Task<DoctorPatientChartDTO?> GetPatientChartAsync(int userId, int patientId, CancellationToken ct = default);
     Task<MedicalRecordDTO?> AddMedicalRecordAsync(int userId, int patientId, MedicalRecordCreateDTO request, CancellationToken ct = default);
     Task<PatientClinicalFactDTO?> AddClinicalFactAsync(int userId, int patientId, ClinicalFactCreateDTO request, CancellationToken ct = default);
     Task<PatientVitalSignDTO?> AddVitalSignAsync(int userId, int patientId, VitalSignCreateDTO request, CancellationToken ct = default);

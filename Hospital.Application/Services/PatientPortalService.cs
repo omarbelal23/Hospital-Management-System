@@ -50,16 +50,19 @@ public sealed class PatientPortalService(IPatientPortalRepository repository) : 
     }
 
     public async Task<List<DoctorSummaryDTO>> GetDoctorsAsync(string? search, CancellationToken ct = default) =>
-        (await repository.GetDoctorDirectoryAsync(search, ct)).Select(d => new DoctorSummaryDTO(d.Id, d.Name, d.Specialty)).ToList();
+        (await repository.GetDoctorDirectoryAsync(search, ct))
+            .Select(d => new DoctorSummaryDTO(d.Id, d.Name, d.SpecialtyInfo?.Name ?? d.Specialty)).ToList();
 
     public async Task<List<AvailableSlotDTO>> GetAvailableSlotsAsync(int doctorId, DateOnly date, CancellationToken ct = default)
     {
-        if (date < DateOnly.FromDateTime(DateTime.UtcNow) || date > DateOnly.FromDateTime(DateTime.UtcNow.AddDays(90))) return [];
-        var day = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var todayClinic = ClinicTime.ClinicDate(DateTime.UtcNow);
+        if (date < todayClinic || date > todayClinic.AddDays(90)) return [];
         var schedules = await repository.GetDoctorAvailabilityAsync(doctorId, ct);
         var schedule = schedules.FirstOrDefault(x => x.DayOfWeek == (int)date.DayOfWeek);
         if (schedule is null) return [];
-        var from = day.Add(schedule.StartsAtUtc.ToTimeSpan()); var to = day.Add(schedule.EndsAtUtc.ToTimeSpan());
+        // Working hours are clinic (Cairo) times of day; convert the requested clinic date to UTC instants.
+        var from = ClinicTime.FromClinic(date.ToDateTime(schedule.StartsAtUtc));
+        var to = ClinicTime.FromClinic(date.ToDateTime(schedule.EndsAtUtc));
         var off = await repository.GetDoctorTimeOffAsync(doctorId, from, to, ct);
         var booked = await repository.GetBookedSlotsAsync(doctorId, from, to, ct);
         return AvailabilitySlotBuilder.Build(from, to, booked, off, DateTime.UtcNow);
@@ -74,17 +77,16 @@ public sealed class PatientPortalService(IPatientPortalRepository repository) : 
     public async Task<bool> SetDoctorAvailabilityAsync(int userId, IReadOnlyList<DoctorAvailabilityDTO> availability, CancellationToken ct = default)
     {
         var doctor = await RequireDoctor(userId, ct);
-        if (availability.Count > 7 || availability.Any(x => x.DayOfWeek is < 0 or > 6 || x.StartsAtUtc >= x.EndsAtUtc
-                || x.StartsAtUtc.Minute % 30 != 0 || x.StartsAtUtc.Second != 0 || x.EndsAtUtc.Minute % 30 != 0 || x.EndsAtUtc.Second != 0)
+        if (availability.Count > 7 || availability.Any(x => x.DayOfWeek is < 0 or > 6 || x.StartsAt >= x.EndsAt
+                || x.StartsAt.Minute % 30 != 0 || x.StartsAt.Second != 0 || x.EndsAt.Minute % 30 != 0 || x.EndsAt.Second != 0)
             || availability.Select(x => x.DayOfWeek).Distinct().Count() != availability.Count)
-            throw new ArgumentException("Provide at most one valid UTC working-hours range per weekday, aligned to 30-minute slots.");
+            throw new ArgumentException("Provide at most one valid working-hours range per weekday, aligned to 30-minute slots.");
         var proposed = availability.ToDictionary(x => x.DayOfWeek);
         var activeAppointments = (await repository.GetDoctorAppointmentsAsync(doctor.Id, ct))
             .Where(x => x.StartsAt > DateTime.UtcNow && x.Status is "Pending" or "Confirmed");
-        if (activeAppointments.Any(x => !proposed.TryGetValue((int)x.StartsAt.DayOfWeek, out var hours)
-                || TimeOnly.FromDateTime(x.StartsAt) < hours.StartsAtUtc || TimeOnly.FromDateTime(x.StartsAt.AddMinutes(30)) > hours.EndsAtUtc))
+        if (activeAppointments.Any(x => !FitsClinicHours(proposed, x.StartsAt)))
             throw new ConflictException("The proposed working hours would invalidate a pending or confirmed appointment. Resolve those appointments first.");
-        await repository.ReplaceDoctorAvailabilityAsync(doctor.Id, availability.Select(x => new DoctorAvailability { DoctorId = doctor.Id, DayOfWeek = x.DayOfWeek, StartsAtUtc = x.StartsAtUtc, EndsAtUtc = x.EndsAtUtc }).ToList(), ct);
+        await repository.ReplaceDoctorAvailabilityAsync(doctor.Id, availability.Select(x => new DoctorAvailability { DoctorId = doctor.Id, DayOfWeek = x.DayOfWeek, StartsAtUtc = x.StartsAt, EndsAtUtc = x.EndsAt }).ToList(), ct);
         return true;
     }
 
@@ -186,6 +188,20 @@ public sealed class PatientPortalService(IPatientPortalRepository repository) : 
         repository.AddNotification(new PatientNotification { PatientId = appointment.PatientId, Title = "Appointment updated", Message = $"Your appointment status is now {status}.", Kind = "Appointment" });
         await repository.SaveChangesAsync(ct); return appointment.Status;
     }
+    public async Task<DoctorPatientChartDTO?> GetPatientChartAsync(int userId, int patientId, CancellationToken ct = default)
+    {
+        var doctor = await RequireDoctor(userId, ct);
+        var patient = await repository.GetAssignedPatientAsync(doctor.Id, patientId, ct);
+        if (patient is null) return null;
+        return new DoctorPatientChartDTO(
+            patient.Id, patient.Name, patient.Age, patient.Gender, patient.BloodType, patient.PhoneNumber,
+            (await repository.GetMedicalHistoryAsync(patient.Id, ct)).Select(Map).ToList(),
+            (await repository.GetPrescriptionsAsync(patient.Id, ct)).Select(Map).ToList(),
+            (await repository.GetLabResultsAsync(patient.Id, ct)).Select(Map).ToList(),
+            (await repository.GetPatientClinicalFactsAsync(patient.Id, ct)).Select(Map).ToList(),
+            (await repository.GetPatientVitalSignsAsync(patient.Id, ct)).Select(Map).ToList());
+    }
+
     public async Task<MedicalRecordDTO?> AddMedicalRecordAsync(int userId, int patientId, MedicalRecordCreateDTO request, CancellationToken ct = default)
     {
         var doctor = await RequireDoctor(userId, ct);
@@ -247,6 +263,14 @@ public sealed class PatientPortalService(IPatientPortalRepository repository) : 
         repository.AddLabResult(lab);
         repository.AddNotification(new PatientNotification { PatientId = patient.Id, Title = "Laboratory result updated", Message = $"A result for {lab.TestName} was updated. Status: {lab.Status}.", Kind = "LabResult" });
         await repository.SaveChangesAsync(ct); return Map(lab);
+    }
+
+    private static bool FitsClinicHours(IReadOnlyDictionary<int, DoctorAvailabilityDTO> proposed, DateTime startsAtUtc)
+    {
+        var clinicStart = ClinicTime.ToClinic(startsAtUtc);
+        return proposed.TryGetValue((int)clinicStart.DayOfWeek, out var hours)
+            && TimeOnly.FromDateTime(clinicStart) >= hours.StartsAt
+            && TimeOnly.FromDateTime(clinicStart.AddMinutes(30)) <= hours.EndsAt;
     }
 
     private async Task<Patient> RequirePatient(int userId, CancellationToken ct) => await repository.GetPatientForUserAsync(userId, includeDoctor: true, ct)
