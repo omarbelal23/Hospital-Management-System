@@ -129,6 +129,7 @@ Health endpoints: `/health` for liveness, `/health/ready` for database connectiv
 - [PATIENT-PORTAL-DOCUMENTATION.md](PATIENT-PORTAL-DOCUMENTATION.md): patient-facing workflows
 - [DEPLOYMENT.md](DEPLOYMENT.md): hosting, configuration and the deployment gates
 - [DATABASE_RELEASE.md](DATABASE_RELEASE.md): migrations, backups and the guarded demo reseed
+- [LICENSE](LICENSE): MIT
 
 ## Maintainer
 
