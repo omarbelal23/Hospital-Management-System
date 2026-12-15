@@ -1,5 +1,6 @@
 using Hospital.Application.Abstractions.Repositories;
 using Hospital.Application.Abstractions.Services;
+using Hospital.Application.Services;
 using Hospital.Domain.Entities;
 using Hospital.Infrastructure.Data;
 using Hospital.Infrastructure.Repositories;
@@ -41,6 +42,13 @@ public static class DependencyInjection
         services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
         services.AddScoped<IPasswordHasher<EmailVerification>, PasswordHasher<EmailVerification>>();
         services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<IPasswordResetTicketService>(serviceProvider =>
+        {
+            var key = configuration["PasswordReset:TicketKey"] ?? configuration["Jwt:Key"];
+            if (string.IsNullOrWhiteSpace(key) || key.Length < 32)
+                throw new InvalidOperationException("Configure Jwt:Key (or PasswordReset:TicketKey) with at least 32 characters to sign password reset tickets.");
+            return new PasswordResetTicketService(key, serviceProvider.GetRequiredService<TimeProvider>());
+        });
         return services;
     }
 }

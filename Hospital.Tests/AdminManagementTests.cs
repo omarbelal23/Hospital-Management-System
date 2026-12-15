@@ -53,7 +53,7 @@ public sealed class AdminManagementTests
         var oldInvitationHash = user.HashedPassword;
         var passwordHasher = new PasswordHasher<User>();
         var auth = new UserService(new UserRepository(db), passwordHasher, new PasswordHasher<EmailVerification>(),
-            new FixedJwtTokenService(), email, TimeProvider.System);
+            new FixedJwtTokenService(), email, new PasswordResetTicketService("test-signing-key-for-password-reset-tickets", TimeProvider.System), TimeProvider.System);
 
         Assert.Null(await auth.LoginAsync("doctor@example.test", "TemporarySetup123"));
         var activation = await auth.ActivateDoctorAsync("doctor@example.test", email.Code!, "SecureDoctor12345");
@@ -91,7 +91,7 @@ public sealed class AdminManagementTests
 
         clock.Advance(TimeSpan.FromHours(24));
         var auth = new UserService(new UserRepository(db), new PasswordHasher<User>(), new PasswordHasher<EmailVerification>(),
-            new FixedJwtTokenService(), email, clock);
+            new FixedJwtTokenService(), email, new PasswordResetTicketService("test-signing-key-for-password-reset-tickets", clock), clock);
         Assert.False((await auth.ActivateDoctorAsync("doctor@example.test", email.Code!, "SecureDoctor12345")).Succeeded);
         Assert.False((await db.Users.SingleAsync()).EmailVerified);
     }

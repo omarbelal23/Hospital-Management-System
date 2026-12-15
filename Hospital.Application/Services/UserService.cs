@@ -13,6 +13,7 @@ public sealed class UserService(
     IPasswordHasher<EmailVerification> codeHasher,
     IJwtTokenService tokens,
     IEmailSender emailSender,
+    IPasswordResetTicketService resetTickets,
     TimeProvider timeProvider) : IUserService
 {
     private static readonly TimeSpan CodeLifetime = TimeSpan.FromMinutes(10);
@@ -100,16 +101,29 @@ public sealed class UserService(
         return new(true, "If the verified account exists, a reset code will be sent.", now + ResendCooldown);
     }
 
-    public async Task<AuthFlowResult> ResetPasswordAsync(string email, string code, string newPassword, CancellationToken ct = default)
+    public async Task<PasswordResetTicketResult> VerifyPasswordResetCodeAsync(string email, string code, CancellationToken ct = default)
+    {
+        var user = await users.GetByEmailAsync(NormalizeEmail(email), ct);
+        // An unknown address and a wrong code answer identically, so the endpoint
+        // cannot be used to discover which accounts exist.
+        if (user is null || !user.EmailVerified) return new(false, InvalidCode().Message);
+        var result = await ValidateCodeAsync(user, ResetPurpose, code, ct);
+        if (!result.Succeeded) return new(false, result.Message);
+        var ticket = resetTickets.Issue(user.Email!);
+        return new(true, "Code accepted. Choose a new password.", ticket.Value, ticket.ExpiresAtUtc);
+    }
+
+    public async Task<AuthFlowResult> ResetPasswordAsync(string ticket, string newPassword, CancellationToken ct = default)
     {
         if (!IsStrongPassword(newPassword))
             return new(false, "Password must be 12–128 characters and contain a letter and a number.");
+        if (!resetTickets.TryValidate(ticket, out var email)) return InvalidCode();
         var user = await users.GetByEmailAsync(NormalizeEmail(email), ct);
         if (user is null || !user.EmailVerified) return InvalidCode();
-        var result = await ValidateCodeAsync(user, ResetPurpose, code, ct);
-        if (!result.Succeeded) return result;
         var challenge = await users.GetLatestVerificationAsync(user.Id, ResetPurpose, ct);
-        challenge!.ConsumedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
+        // The ticket is single use: a verified code can change the password once.
+        if (challenge is null || challenge.ConsumedAtUtc is not null) return InvalidCode();
+        challenge.ConsumedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
         user.HashedPassword = passwordHasher.HashPassword(user, newPassword);
         await users.SaveChangesAsync(ct);
         return new(true, "Password updated. Sign in with the new password.");

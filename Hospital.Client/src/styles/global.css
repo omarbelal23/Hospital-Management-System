@@ -1142,3 +1142,90 @@ h1, h2, h3, h4, p { margin-top: 0; }
   .availability-row { grid-template-columns: 1fr 1fr; }
   .availability-day { grid-column: 1 / -1; min-height: 0; }
 }
+
+/* ------------------------------------------------- password reset, two step */
+.reset-steps { display: flex; gap: 10px; list-style: none; margin: 0 0 24px; padding: 0; }
+.reset-step { align-items: center; color: var(--ink-400); display: flex; flex: 1; font-size: var(--fs-xs); font-weight: 600; gap: 8px; }
+.reset-step span { align-items: center; background: var(--paper-muted); border: 1px solid var(--line); border-radius: 50%; display: flex; flex: 0 0 auto; font-size: var(--fs-2xs); height: 24px; justify-content: center; width: 24px; }
+.reset-step-active { color: var(--ink-900); }
+.reset-step-active span { background: var(--accent); border-color: var(--accent); color: #fff; }
+.reset-step-done { color: var(--ink-500); }
+.reset-step-done span { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-strong); }
+.otp-field { gap: 9px; }
+.otp-field .field-row { align-items: baseline; display: flex; gap: 12px; justify-content: space-between; }
+.otp-field .link-button { font-size: var(--fs-sm); }
+.otp-input { display: grid; gap: 8px; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.otp-digit {
+  background: var(--paper);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  color: var(--ink-900);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  height: 54px;
+  min-width: 0;
+  padding: 0;
+  text-align: center;
+  transition: border-color .15s ease, box-shadow .15s ease;
+  width: 100%;
+}
+.otp-digit:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(11, 111, 99, .14); outline: none; }
+.otp-digit:disabled { background: var(--paper-muted); color: var(--ink-400); }
+.otp-digit[aria-invalid="true"] { border-color: var(--red); }
+.otp-digit[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px rgba(180, 35, 24, .14); }
+.reset-account { align-items: center; background: var(--paper-muted); border: 1px solid var(--line); border-radius: var(--radius); display: flex; flex-wrap: wrap; gap: 8px 12px; padding: 12px 14px; }
+.reset-account span { color: var(--ink-400); font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+.reset-account strong { color: var(--ink-900); flex: 1; font-size: var(--fs-md); font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 420px) {
+  .otp-input { gap: 6px; }
+  .otp-digit { font-size: 20px; height: 50px; }
+  .reset-step { font-size: var(--fs-2xs); }
+}
+
+/* -------------------------------------------- admin tables as cards on phones */
+@media (max-width: 720px) {
+  .admin-table-card::after { display: none; }
+  .admin-table-card .table-scroll { overflow: visible; }
+  .admin-table-card .data-table { display: block; min-width: 0; }
+  .admin-table-card .data-table thead { display: none; }
+  .admin-table-card .data-table tbody { display: grid; gap: 10px; padding: 10px; }
+  .admin-table-card .data-table tr {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    display: grid;
+    gap: 7px;
+    padding: 12px 14px;
+  }
+  .admin-table-card .data-table tr:hover { background: var(--paper); }
+  .admin-table-card .data-table td {
+    align-items: baseline;
+    border: 0;
+    display: flex;
+    font-size: var(--fs-sm);
+    gap: 12px;
+    justify-content: space-between;
+    padding: 0;
+    white-space: normal;
+  }
+  .admin-table-card .data-table td::before {
+    color: var(--ink-400);
+    content: attr(data-label);
+    flex: 0 0 38%;
+    font-size: var(--fs-2xs);
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  /* The first cell is the record's identity: give it the full width. */
+  .admin-table-card .data-table td:first-child { align-items: flex-start; display: block; padding-bottom: 8px; }
+  .admin-table-card .data-table td:first-child::before { display: none; }
+  .admin-table-card .data-table td:first-child strong,
+  .admin-table-card .data-table td:first-child a { font-size: var(--fs-md); }
+  .admin-table-card .data-table td[data-label="Actions"] { justify-content: flex-start; }
+  .admin-table-card .data-table td[data-label="Actions"]::before { flex: 0 0 auto; }
+  .admin-table-card .data-table td[data-label="Actions"] .admin-row-actions { flex: 1; justify-content: flex-end; }
+  .admin-table-card .admin-empty { min-height: 160px; }
+}

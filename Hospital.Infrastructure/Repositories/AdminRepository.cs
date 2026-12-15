@@ -143,7 +143,14 @@ public sealed class AdminRepository(HospitalDbContext db) : IAdminRepository
     public async Task<bool> SetDepartmentActiveAsync(int id, bool active, AdminAuditLog audit, CancellationToken ct = default)
     {
         var entity = await db.Departments.SingleOrDefaultAsync(d => d.Id == id, ct); if (entity is null) return false;
-        if (!active && await db.Doctors.AnyAsync(d => d.DepartmentId == id && d.IsActive, ct)) throw new InvalidOperationException("Reassign or deactivate doctors before deactivating this department.");
+        if (!active)
+        {
+            var activeDoctors = await db.Doctors.CountAsync(d => d.DepartmentId == id && d.IsActive, ct);
+            if (activeDoctors > 0)
+                throw new InvalidOperationException(activeDoctors == 1
+                    ? "This department still has 1 active doctor. Move that doctor to another department, or deactivate them first."
+                    : $"This department still has {activeDoctors} active doctors. Move them to another department, or deactivate them first.");
+        }
         entity.IsActive = active; db.AdminAuditLogs.Add(audit); await db.SaveChangesAsync(ct); return true;
     }
     public Task<bool> DepartmentNameExistsAsync(string normalizedName, int? exceptId = null, CancellationToken ct = default) =>
@@ -176,7 +183,14 @@ public sealed class AdminRepository(HospitalDbContext db) : IAdminRepository
     public async Task<bool> SetSpecialtyActiveAsync(int id, bool active, AdminAuditLog audit, CancellationToken ct = default)
     {
         var entity = await db.Specialties.SingleOrDefaultAsync(s => s.Id == id, ct); if (entity is null) return false;
-        if (!active && await db.Doctors.AnyAsync(d => d.SpecialtyId == id && d.IsActive, ct)) throw new InvalidOperationException("Reassign or deactivate doctors before deactivating this specialty.");
+        if (!active)
+        {
+            var activeDoctors = await db.Doctors.CountAsync(d => d.SpecialtyId == id && d.IsActive, ct);
+            if (activeDoctors > 0)
+                throw new InvalidOperationException(activeDoctors == 1
+                    ? "This specialty still has 1 active doctor. Move that doctor to another specialty, or deactivate them first."
+                    : $"This specialty still has {activeDoctors} active doctors. Move them to another specialty, or deactivate them first.");
+        }
         entity.IsActive = active; db.AdminAuditLogs.Add(audit); await db.SaveChangesAsync(ct); return true;
     }
     public Task<bool> SpecialtyNameExistsAsync(string normalizedName, int? exceptId = null, CancellationToken ct = default) =>

@@ -74,9 +74,17 @@ public sealed class UserController : ControllerBase
         return Ok(new AuthFlowResult(true, "If the verified account exists, a reset code will be sent."));
     }
 
+    [HttpPost("forgot-password/verify")]
+    [EnableRateLimiting("public-auth")]
+    public async Task<IActionResult> VerifyResetCode(PasswordResetVerifyDTO request)
+    {
+        var result = await _userService.VerifyPasswordResetCodeAsync(request.Email, request.Code, HttpContext.RequestAborted);
+        return result.Succeeded ? Ok(result) : BadRequest(result);
+    }
+
     [HttpPost("reset-password")]
     [EnableRateLimiting("public-auth")]
-    public async Task<IActionResult> ResetPassword(ResetPasswordDTO request) => Flow(await _userService.ResetPasswordAsync(request.Email, request.Code, request.NewPassword, HttpContext.RequestAborted));
+    public async Task<IActionResult> ResetPassword(ResetPasswordDTO request) => Flow(await _userService.ResetPasswordAsync(request.Ticket, request.NewPassword, HttpContext.RequestAborted));
 
     [HttpPost("activate-doctor")]
     [EnableRateLimiting("public-auth")]

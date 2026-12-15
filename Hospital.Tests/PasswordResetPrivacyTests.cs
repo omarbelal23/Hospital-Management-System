@@ -61,7 +61,8 @@ public sealed class PasswordResetPrivacyTests
             ResendFailure is null ? Task.FromResult(ResendResult) : Task.FromException<AuthFlowResult>(ResendFailure);
         public Task<AuthFlowResult> RequestPasswordResetAsync(string email, CancellationToken ct = default) =>
             ForgotPasswordFailure is null ? Task.FromResult(new AuthFlowResult(true, "internal response")) : Task.FromException<AuthFlowResult>(ForgotPasswordFailure);
-        public Task<AuthFlowResult> ResetPasswordAsync(string email, string code, string newPassword, CancellationToken ct = default) => Task.FromResult(new AuthFlowResult(false, "invalid"));
+        public Task<PasswordResetTicketResult> VerifyPasswordResetCodeAsync(string email, string code, CancellationToken ct = default) => Task.FromResult(new PasswordResetTicketResult(false, "The code is invalid, expired, or no longer usable."));
+        public Task<AuthFlowResult> ResetPasswordAsync(string ticket, string newPassword, CancellationToken ct = default) => Task.FromResult(new AuthFlowResult(false, "invalid"));
         public Task<AuthFlowResult> ActivateDoctorAsync(string email, string code, string password, CancellationToken ct = default) => Task.FromResult(new AuthFlowResult(false, "invalid"));
     }
 }

@@ -4,7 +4,7 @@ import { TableSkeleton } from '../../components/UI.jsx';
 export function AdminTable({ columns, rows, empty = 'No records match these filters.', rowKey = 'id' }) {
   if (!rows?.length) return <div className="surface-card"><div className="admin-empty"><CircleHelp size={22} /><strong>No records found</strong><span>{empty}</span></div></div>;
   return <div className="surface-card admin-table-card"><div className="table-scroll"><table className="data-table"><thead><tr>{columns.map((column) => <th key={column.key} className={column.align === 'right' ? 'actions-heading' : undefined}>{column.label}</th>)}</tr></thead><tbody>
-    {rows.map((row, index) => <tr key={row[rowKey] ?? index}>{columns.map((column) => <td key={column.key}>{column.render ? column.render(row) : row[column.key] ?? '—'}</td>)}</tr>)}
+    {rows.map((row, index) => <tr key={row[rowKey] ?? index}>{columns.map((column) => <td key={column.key} data-label={column.label}>{column.render ? column.render(row) : row[column.key] ?? '—'}</td>)}</tr>)}
   </tbody></table></div></div>;
 }
 
