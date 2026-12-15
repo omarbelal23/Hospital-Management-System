@@ -71,7 +71,7 @@ export default function DoctorWorkspacePage() {
     <section className="surface-card admin-table-card">
       <div className="card-heading"><div><div className="section-eyebrow">MY SCHEDULE</div><h2>Assigned appointments</h2><p>Only appointments assigned to your doctor account are shown. Times are {CLINIC_TIME_LABEL}.</p></div><button className="button button-secondary button-small" onClick={() => setReload((value) => value + 1)}><RefreshCw size={15} /> Refresh</button></div>
       {sorted.length ? <div className="table-scroll"><table className="data-table"><thead><tr><th>Patient</th><th>Date &amp; time</th><th>Reason</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-        {sorted.map((item) => <tr key={item.id}><td>{item.patientName || `Patient #${item.patientId}`}</td><td>{formatClinicDateTime(item.startsAt)}</td><td>{item.reason || '—'}</td><td><Badge tone={item.status === 'Completed' ? 'green' : item.status === 'Cancelled' || item.status === 'Rejected' ? 'neutral' : 'blue'}>{item.status}</Badge></td><td><div className="admin-row-actions">
+        {sorted.map((item) => <tr key={item.id}><td data-label="Patient">{item.patientName || `Patient #${item.patientId}`}</td><td data-label="Date &amp; time">{formatClinicDateTime(item.startsAt)}</td><td data-label="Reason">{item.reason || '—'}</td><td data-label="Status"><Badge tone={item.status === 'Completed' ? 'green' : item.status === 'Cancelled' || item.status === 'Rejected' ? 'neutral' : 'blue'}>{item.status}</Badge></td><td data-label="Actions"><div className="admin-row-actions">
           <button className="button button-secondary button-small" onClick={() => setChartPatientId(item.patientId)}><FileText size={14} /> Open chart</button>
           {item.status === 'Pending' && <><button className="button button-secondary button-small" disabled={busyId === item.id} onClick={() => updateStatus(item.id, 'Confirmed')}>Confirm</button><button className="button button-secondary button-small" disabled={busyId === item.id} onClick={() => updateStatus(item.id, 'Rejected')}><XCircle size={14} /> Reject</button></>}
           {item.status === 'Confirmed' && <button className="button button-secondary button-small" disabled={busyId === item.id} onClick={() => updateStatus(item.id, 'Completed')}>Complete</button>}
@@ -138,11 +138,11 @@ function PatientChartModal({ patientId, onClose }) {
     {error && <div className="inline-error" role="alert">{error}</div>}
     {!chart && !error && <LoadingState label="Loading patient chart…" />}
     {chart && <>
-      <div className="form-actions">
-        <button type="button" className="button button-secondary button-small" onClick={() => setForm(form === 'prescription' ? null : 'prescription')}><Pill size={14} /> {form === 'prescription' ? 'Close prescription form' : 'Add prescription'}</button>
-        <button type="button" className="button button-secondary button-small" onClick={() => setForm(form === 'lab' ? null : 'lab')}><FlaskConical size={14} /> {form === 'lab' ? 'Close lab form' : 'Add lab result'}</button>
+      <div className="form-actions chart-form-toggle">
+        <button type="button" className="button button-secondary button-small" aria-expanded={form === 'prescription'} aria-controls="chart-prescription-form" onClick={() => setForm(form === 'prescription' ? null : 'prescription')}><Pill size={14} /> Add prescription</button>
+        <button type="button" className="button button-secondary button-small" aria-expanded={form === 'lab'} aria-controls="chart-lab-form" onClick={() => setForm(form === 'lab' ? null : 'lab')}><FlaskConical size={14} /> Add lab result</button>
       </div>
-      {form === 'prescription' && <form className="auth-form" onSubmit={addPrescription}>
+      {form === 'prescription' && <form className="auth-form chart-entry-form" id="chart-prescription-form" onSubmit={addPrescription}>
         <div className="portal-form-row">
           <label className="field"><span>Medication</span><input name="medication" required maxLength="200" /></label>
           <label className="field"><span>Dosage</span><input name="dosage" required maxLength="100" placeholder="5 mg" /></label>
@@ -151,19 +151,19 @@ function PatientChartModal({ patientId, onClose }) {
           <label className="field"><span>Frequency</span><input name="frequency" required maxLength="200" placeholder="Once daily" /></label>
           <label className="field"><span>Duration</span><input name="duration" required maxLength="100" placeholder="30 days" /></label>
         </div>
-        <button className="button button-primary" type="submit">Save prescription</button>
+        <div className="form-actions"><button className="button button-secondary" type="button" onClick={() => setForm(null)}>Cancel</button><button className="button button-primary" type="submit">Save prescription</button></div>
       </form>}
-      {form === 'lab' && <form className="auth-form" onSubmit={addLabResult}>
+      {form === 'lab' && <form className="auth-form chart-entry-form" id="chart-lab-form" onSubmit={addLabResult}>
         <label className="field"><span>Test name</span><input name="testName" required maxLength="200" placeholder="Complete blood count" /></label>
         <label className="field"><span>Result summary</span><textarea name="resultSummary" maxLength="2000" rows="2" /></label>
         <label className="field"><span>Status</span><select name="status" required><option>Available</option><option>Pending</option><option>Abnormal</option></select></label>
         <label className="field"><span>Result file (PDF, PNG or JPEG, up to 5 MB)</span><input name="file" type="file" accept="application/pdf,image/png,image/jpeg" /></label>
-        <button className="button button-primary" type="submit">Save lab result</button>
+        <div className="form-actions"><button className="button button-secondary" type="button" onClick={() => setForm(null)}>Cancel</button><button className="button button-primary" type="submit">Save lab result</button></div>
       </form>}
 
       <h3>Medical history</h3>
-      {history.length ? <div className="table-scroll"><table className="data-table"><thead><tr><th>Recorded</th><th>Type</th><th>Diagnosis</th><th>Recorded by</th></tr></thead><tbody>
-        {history.map((row) => <tr key={row.id}><td>{formatClinicDate(row.recordedAt)}</td><td>{row.recordType}</td><td>{row.diagnosis || row.description}</td><td>{row.doctorName || '—'}</td></tr>)}
+      {history.length ? <div className="table-scroll chart-table-card"><table className="data-table"><thead><tr><th>Recorded</th><th>Type</th><th>Diagnosis</th><th>Recorded by</th></tr></thead><tbody>
+        {history.map((row) => <tr key={row.id}><td data-label="Recorded">{formatClinicDate(row.recordedAt)}</td><td data-label="Type">{row.recordType}</td><td data-label="Diagnosis">{row.diagnosis || row.description}</td><td data-label="Recorded by">{row.doctorName || '—'}</td></tr>)}
       </tbody></table></div> : <p className="form-info">No visit records yet.</p>}
 
       <h3>Prescriptions</h3>

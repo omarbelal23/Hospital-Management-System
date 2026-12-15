@@ -59,6 +59,7 @@ export default function AppRoutes() {
     <Route path="/register" element={<PublicOnly><RegisterPage /></PublicOnly>} />
     <Route path="/verify-email" element={<PublicOnly><VerifyEmailPage /></PublicOnly>} />
     <Route path="/forgot-password" element={<PublicOnly><ForgotPasswordPage /></PublicOnly>} />
+    <Route path="/reset-password" element={<PublicOnly><ForgotPasswordPage /></PublicOnly>} />
     <Route path="/privacy" element={<PublicOnly><PrivacyPage /></PublicOnly>} />
     <Route path="/activate-doctor" element={<PublicOnly><ActivateDoctorPage /></PublicOnly>} />
     <Route element={<RequireAuth />}>
