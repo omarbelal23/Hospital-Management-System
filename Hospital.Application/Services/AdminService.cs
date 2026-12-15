@@ -18,8 +18,13 @@ public sealed class AdminService(
     private static readonly TimeSpan InviteLifetime = TimeSpan.FromHours(24);
     private static readonly TimeSpan InviteCooldown = TimeSpan.FromSeconds(60);
 
-    public Task<AdminOverviewDTO> GetOverviewAsync(CancellationToken ct = default) =>
-        repository.GetOverviewAsync(timeProvider.GetUtcNow().UtcDateTime.Date, ct);
+    public Task<AdminOverviewDTO> GetOverviewAsync(CancellationToken ct = default)
+    {
+        // "Today" is the hospital's day, not a UTC day.
+        var nowUtc = timeProvider.GetUtcNow().UtcDateTime;
+        var today = ClinicTime.ClinicDate(nowUtc);
+        return repository.GetOverviewAsync(ClinicTime.ClinicDayStartUtc(today), ClinicTime.ClinicDayStartUtc(today.AddDays(1)), ct);
+    }
 
     public Task<AdminPageDTO<AdminDoctorDTO>> GetDoctorsAsync(string? search, int? departmentId, int? specialtyId, bool? active, int page, int size, CancellationToken ct = default)
     { ValidatePage(page, size); return repository.GetDoctorsAsync(search, departmentId, specialtyId, active, page, size, ct); }
@@ -139,7 +144,8 @@ public sealed class AdminService(
     { ValidatePage(page, size); if (from > to) throw new ArgumentException("Start date must be before end date."); return repository.GetAppointmentsAsync(search, from, to, doctorId, patientId, departmentId, status, page, size, ct); }
 
     public Task<bool> CancelAppointmentAsync(int id, string reason, int actorId, string? ip, CancellationToken ct = default) =>
-        repository.CancelAppointmentAsync(id, reason, Audit(actorId, "AppointmentCancelledByAdmin", "Appointment", id.ToString(), ip, new { cancellationReasonRecorded = true }), ct);
+        repository.CancelAppointmentAsync(id, reason, timeProvider.GetUtcNow().UtcDateTime,
+            Audit(actorId, "AppointmentCancelledByAdmin", "Appointment", id.ToString(), ip, new { cancellationReasonRecorded = true }), ct);
 
     public Task<AdminPageDTO<AdminAuditDTO>> GetAuditLogsAsync(string? search, DateTime? from, DateTime? to, int page, int size, CancellationToken ct = default)
     { ValidatePage(page, size); if (from > to) throw new ArgumentException("Start date must be before end date."); return repository.GetAuditLogsAsync(search, from, to, page, size, ct); }

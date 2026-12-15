@@ -42,7 +42,9 @@ public sealed class ForwardDatabaseMigrationHostedService(
         if (!File.Exists(markerPath)) return;
 
         var configuredConnection = configuration.GetConnectionString("DefaultConnection");
-        if (!DisposableDatabaseTarget.IsExactTarget(configuredConnection))
+        var expectedDatabase = configuration["Release:ExpectedDatabaseName"];
+        var expectedServer = configuration["Release:ExpectedServerName"];
+        if (!DisposableDatabaseTarget.IsExactTarget(configuredConnection, expectedDatabase, expectedServer))
             throw new InvalidOperationException("Forward migration marker found, but the configured database is not the authorized MediCore target.");
 
         await using var scope = scopeFactory.CreateAsyncScope();
@@ -53,14 +55,14 @@ public sealed class ForwardDatabaseMigrationHostedService(
             await db.Database.OpenConnectionAsync(cancellationToken);
             connectionOpened = true;
             var connection = db.Database.GetDbConnection();
-            if (!DisposableDatabaseTarget.IsExactTarget(connection.DataSource, connection.Database))
+            if (!DisposableDatabaseTarget.IsExactTarget(connection.DataSource, connection.Database, expectedDatabase, expectedServer))
                 throw new InvalidOperationException("Forward migration marker found, but the opened SQL connection is not the authorized MediCore target.");
 
             await using (var identity = connection.CreateCommand())
             {
                 identity.CommandText = "SELECT DB_NAME();";
                 var databaseName = Convert.ToString(await identity.ExecuteScalarAsync(cancellationToken));
-                if (!string.Equals(databaseName, "db83533", StringComparison.OrdinalIgnoreCase))
+                if (!string.Equals(databaseName, expectedDatabase, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException("Forward migration marker found, but SQL Server reported an unexpected database catalog.");
             }
 
