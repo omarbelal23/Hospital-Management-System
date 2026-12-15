@@ -159,7 +159,7 @@ jobs:
       - name: Verify deployed health endpoint
         shell: pwsh
         run: |
-          $baseUrl = 'https://hospital-management-omar.runasp.net'
+          $baseUrl = 'https://medicore-clinic.runasp.net'
           $healthUri = "$baseUrl/health"
           $healthy = $false
           for ($attempt = 1; $attempt -le 12; $attempt++) {
