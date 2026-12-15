@@ -1,4 +1,6 @@
-using System.Security.Cryptography;
+using System.Globalization;
+using System.Text.Json;
+using Hospital.Application;
 using Hospital.Domain.Entities;
 using Hospital.Infrastructure.Data;
 using Microsoft.AspNetCore.Identity;
@@ -8,181 +10,293 @@ namespace Hospital.DemoSeeder;
 
 public sealed record DemoSeedResult(int Departments, int Specialties, int Doctors, int Patients, int Appointments, string? GeneratedPassword);
 
+/// <summary>
+/// Seeds the Cairo demo dataset described in demo-catalog.json: eight departments, sixteen specialties,
+/// eight doctors, twelve patients and five weeks of appointments, with a working sign-in for every doctor
+/// and patient. deploy/egyptian-demo-seed.sql is generated from the same catalogue, so local development
+/// and the hosted demo show the same data.
+/// </summary>
 public static class DemoDataSeeder
 {
-    private static readonly (string Name, string Specialty)[] DepartmentCatalog =
-    [
-        ("Cardiology", "Cardiology"), ("Pediatrics", "Pediatrics"), ("Neurology", "Neurology"),
-        ("Orthopedics", "Orthopedic Surgery"), ("Dermatology", "Dermatology"), ("Internal Medicine", "Internal Medicine"),
-        ("General Surgery", "General Surgery"), ("Ophthalmology", "Ophthalmology"), ("ENT", "Otolaryngology"),
-        ("Emergency Medicine", "Emergency Medicine")
-    ];
+    private const string CatalogResource = "Hospital.Infrastructure.Seeding.demo-catalog.json";
+    private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
+    private static readonly Lazy<DemoCatalog> Catalog = new(LoadCatalog);
 
-    private static readonly (string Given, string Family)[] DoctorNames =
-    [ ("Avery", "Morgan"), ("Riley", "Chen"), ("Jordan", "Patel"), ("Casey", "Rivera"), ("Taylor", "Brooks"),
-      ("Quinn", "Bennett"), ("Drew", "Kim"), ("Alex", "Foster"), ("Cameron", "Reed"), ("Skyler", "Hayes") ];
-
-    private static readonly (string Given, string Family)[] PatientNames =
-    [ ("Morgan", "Ellis"), ("Jamie", "Rowan"), ("Robin", "Avery"), ("Sam", "Hollis"), ("Devon", "Blake"),
-      ("Reese", "Carter"), ("Emery", "Quinn"), ("Finley", "Parker"), ("Kendall", "Sage"), ("Micah", "Lane"),
-      ("Arden", "Taylor"), ("Remy", "Brooks"), ("Noah", "Ellis"), ("Mila", "Stone"), ("Elliot", "Wren"),
-      ("Harper", "Reese"), ("Sasha", "Vale"), ("River", "James"), ("Ari", "Monroe"), ("Lennon", "Gray"),
-      ("Peyton", "Wells"), ("Shiloh", "Dean"), ("Rowan", "Frost"), ("Bailey", "North"), ("Eden", "Hayes"),
-      ("Alden", "Hart"), ("Indigo", "Park"), ("Marley", "Kent"), ("Sloane", "Bell"), ("Tatum", "West"),
-      ("Aspen", "Page"), ("Ellis", "Dale"), ("Cleo", "Moss"), ("Jules", "King"), ("Luca", "Woods"),
-      ("Remi", "Shaw"), ("Nico", "Drew"), ("Sage", "Miller"), ("Avery", "Cole"), ("Kai", "Reid") ];
-
-    private static readonly string[] Allergies = ["Penicillin", "Latex", "Peanuts", "No known allergies"];
-    private static readonly string[] BloodTypes = ["A+", "O+", "B+", "AB+", "A-", "O-"];
-
-    public static async Task<DemoSeedResult> SeedAsync(HospitalDbContext db, IPasswordHasher<User> passwordHasher, CancellationToken ct = default, string? configuredPassword = null, string? configuredAdminEmail = null)
+    private static DemoCatalog LoadCatalog()
     {
+        using var stream = typeof(DemoDataSeeder).Assembly.GetManifestResourceStream(CatalogResource)
+            ?? throw new InvalidOperationException($"The demo catalogue resource {CatalogResource} is missing.");
+        return JsonSerializer.Deserialize<DemoCatalog>(stream, Json)
+            ?? throw new InvalidOperationException("The demo catalogue could not be read.");
+    }
+
+    public static async Task<DemoSeedResult> SeedAsync(HospitalDbContext db, IPasswordHasher<User> passwordHasher,
+        CancellationToken ct = default, string? configuredPassword = null, string? configuredAdminEmail = null)
+    {
+        var catalog = Catalog.Value;
         var now = DateTime.UtcNow;
-        var departments = new List<Department>();
-        foreach (var (name, _) in DepartmentCatalog)
+        var password = configuredPassword ?? Environment.GetEnvironmentVariable("MEDICORE_DEMO_PASSWORD") ?? catalog.Password;
+        if (password.Length < 12 || !password.Any(char.IsLetter) || !password.Any(char.IsDigit))
+            throw new InvalidOperationException("The demo password must be at least 12 characters and contain a letter and a number.");
+
+        var departments = new Dictionary<string, Department>(StringComparer.OrdinalIgnoreCase);
+        foreach (var seed in catalog.Departments)
         {
-            var normalized = name.ToUpperInvariant();
+            var normalized = seed.Name.ToUpperInvariant();
             var department = await db.Departments.SingleOrDefaultAsync(x => x.NormalizedName == normalized, ct);
             if (department is null)
             {
-                department = new Department { Name = name, NormalizedName = normalized, Description = $"Synthetic MediCore demo department: {name}.", Location = "Demo Wing", ContactNumber = "+1-202-555-0100", IsActive = true };
+                department = new Department
+                {
+                    Name = seed.Name, NormalizedName = normalized, Description = seed.Description,
+                    Location = seed.Location, ContactNumber = seed.ContactNumber, IsActive = true
+                };
                 db.Departments.Add(department);
             }
-            departments.Add(department);
+            departments[seed.Name] = department;
         }
         await db.SaveChangesAsync(ct);
 
-        var specialties = new List<Specialty>();
-        for (var i = 0; i < DepartmentCatalog.Length; i++)
+        var specialties = new Dictionary<string, Specialty>(StringComparer.OrdinalIgnoreCase);
+        foreach (var seed in catalog.Specialties)
         {
-            var (_, specialtyName) = DepartmentCatalog[i];
-            var normalized = specialtyName.ToUpperInvariant();
+            var normalized = seed.Name.ToUpperInvariant();
             var specialty = await db.Specialties.SingleOrDefaultAsync(x => x.NormalizedName == normalized, ct);
             if (specialty is null)
             {
-                specialty = new Specialty { Name = specialtyName, NormalizedName = normalized, Description = $"Synthetic {specialtyName} demo specialty.", DepartmentId = departments[i].Id, IsActive = true };
+                specialty = new Specialty
+                {
+                    Name = seed.Name, NormalizedName = normalized, Department = departments[seed.Department],
+                    Description = $"Clinic in {seed.Department}.", IsActive = true
+                };
                 db.Specialties.Add(specialty);
             }
-            specialties.Add(specialty);
+            specialties[seed.Name] = specialty;
         }
         await db.SaveChangesAsync(ct);
 
-        var generatedPassword = default(string);
-        var passwordToUse = configuredPassword ?? Environment.GetEnvironmentVariable("MEDICORE_DEMO_PASSWORD");
-        if (!string.IsNullOrEmpty(passwordToUse) && (passwordToUse.Length < 16 || !passwordToUse.Any(char.IsLetter) || !passwordToUse.Any(char.IsDigit)))
-            throw new InvalidOperationException("MEDICORE_DEMO_PASSWORD must contain at least 16 characters, including a letter and a number.");
-        async Task<User> GetOrCreateUser(string email, string role)
+        var createdAnyAccount = false;
+        async Task<User> GetOrCreateUserAsync(string email, string role)
         {
             var normalized = email.ToUpperInvariant();
             var existing = await db.Users.SingleOrDefaultAsync(x => x.NormalizedEmail == normalized, ct);
             if (existing is not null)
             {
-                if (existing.Role != role) throw new InvalidOperationException($"Demo identity collision for {email}; refusing to alter an existing account.");
+                if (!string.Equals(existing.Role, role, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException($"The address {email} already belongs to a {existing.Role} account; refusing to change its role.");
                 return existing;
             }
-            if (passwordToUse is null)
+            var user = new User
             {
-                generatedPassword ??= Convert.ToBase64String(RandomNumberGenerator.GetBytes(24)) + "a1";
-                passwordToUse = generatedPassword;
-            }
-            var user = new User { Username = email, Email = email, NormalizedEmail = normalized, Role = role, EmailVerified = true, IsActive = true, CreatedAtUtc = now };
-            user.HashedPassword = passwordHasher.HashPassword(user, passwordToUse);
+                Username = email, Email = email, NormalizedEmail = normalized, Role = role,
+                EmailVerified = true, IsActive = true, CreatedAtUtc = now
+            };
+            user.HashedPassword = passwordHasher.HashPassword(user, password);
             db.Users.Add(user);
+            createdAnyAccount = true;
+            await db.SaveChangesAsync(ct);
             return user;
         }
 
-        var doctors = new List<Doctor>();
-        for (var i = 0; i < DepartmentCatalog.Length; i++)
+        var doctors = new Dictionary<string, Doctor>(StringComparer.OrdinalIgnoreCase);
+        foreach (var seed in catalog.Doctors)
         {
-            var email = $"doctor{i + 1:00}@medicore.example.test";
-            var user = await GetOrCreateUser(email, "Doctor");
+            var user = await GetOrCreateUserAsync(seed.Email, "Doctor");
             var doctor = await db.Doctors.SingleOrDefaultAsync(x => x.UserId == user.Id, ct);
             if (doctor is null)
             {
-                var (given, family) = DoctorNames[i];
-                doctor = new Doctor
-                {
-                    User = user, Name = $"Dr. {given} {family}", Specialty = specialties[i].Name, SpecialtyId = specialties[i].Id,
-                    DepartmentId = departments[i].Id, DateOfBirth = new DateTime(1972 + i, 2 + i % 9, 8 + i % 18),
-                    Gender = i % 2 == 0 ? "Female" : "Male", PhoneNumber = $"+1-202-555-01{i:00}", Address = "MediCore Demo Campus",
-                    MedicalLicenseNumber = $"DEMO-LIC-{i + 1:0000}", Qualifications = i % 2 == 0 ? "MD, Board Certified" : "MD, MSc, Board Certified",
-                    YearsOfExperience = 5 + i * 2, ConsultationFee = 80 + i * 5, Biography = $"Synthetic demo clinician in {specialties[i].Name}.",
-                    EmploymentStatus = i == 9 ? "Part-time" : "Full-time", IsActive = true
-                };
+                doctor = new Doctor { User = user };
                 db.Doctors.Add(doctor);
             }
-            doctors.Add(doctor);
+            doctor.Name = seed.Name;
+            doctor.Specialty = seed.Specialty;
+            doctor.SpecialtyInfo = specialties[seed.Specialty];
+            doctor.Department = departments[seed.Department];
+            doctor.DateOfBirth = BirthDate(seed.DateOfBirth);
+            doctor.Gender = seed.Gender;
+            doctor.PhoneNumber = seed.Phone;
+            doctor.Address = seed.Address;
+            doctor.MedicalLicenseNumber = seed.Licence;
+            doctor.Qualifications = seed.Qualifications;
+            doctor.YearsOfExperience = seed.Years;
+            doctor.ConsultationFee = seed.Fee;
+            doctor.Biography = seed.Biography;
+            doctor.EmploymentStatus = seed.Employment;
+            doctor.IsActive = true;
+            doctors[seed.Email] = doctor;
         }
         await db.SaveChangesAsync(ct);
 
-        var admin = await GetOrCreateUser(string.IsNullOrWhiteSpace(configuredAdminEmail) ? "admin@medicore.example.test" : configuredAdminEmail.Trim(), "Admin");
-        var patients = new List<Patient>();
-        for (var i = 0; i < PatientNames.Length; i++)
+        foreach (var seed in catalog.Doctors)
         {
-            var email = $"patient{i + 1:00}@medicore.example.test";
-            var user = await GetOrCreateUser(email, "Patient");
+            var doctor = doctors[seed.Email];
+            foreach (var window in seed.Availability)
+            {
+                if (await db.DoctorAvailabilities.AnyAsync(x => x.DoctorId == doctor.Id && x.DayOfWeek == window.DayOfWeek, ct)) continue;
+                db.DoctorAvailabilities.Add(new DoctorAvailability
+                {
+                    DoctorId = doctor.Id, DayOfWeek = window.DayOfWeek,
+                    StartsAtUtc = TimeOnly.ParseExact(window.StartsAt, "HH:mm", CultureInfo.InvariantCulture),
+                    EndsAtUtc = TimeOnly.ParseExact(window.EndsAt, "HH:mm", CultureInfo.InvariantCulture)
+                });
+            }
+        }
+        await db.SaveChangesAsync(ct);
+
+        var patients = new Dictionary<string, Patient>(StringComparer.OrdinalIgnoreCase);
+        var today = ClinicTime.ClinicDate(now);
+        foreach (var seed in catalog.Patients)
+        {
+            var user = await GetOrCreateUserAsync(seed.Email, "Patient");
             var patient = await db.Patients.SingleOrDefaultAsync(x => x.UserId == user.Id, ct);
             if (patient is null)
             {
-                var (given, family) = PatientNames[i];
-                var birth = new DateTime(1945 + (i * 7 % 60), 1 + i % 12, 2 + i % 26);
-                patient = new Patient
-                {
-                    User = user, Name = $"{given} {family}", Age = Math.Max(1, now.Year - birth.Year), DateOfBirth = birth,
-                    Gender = i % 2 == 0 ? "Female" : "Male", Address = $"{100 + i} Demo Avenue, Sample City",
-                    PhoneNumber = $"+1-202-555-01{i:00}", EmergencyContact = "Demo contact: +1-202-555-0199",
-                    BloodType = BloodTypes[i % BloodTypes.Length], Doctor = doctors[i % doctors.Count]
-                };
+                patient = new Patient { User = user };
                 db.Patients.Add(patient);
             }
-            patients.Add(patient);
+            var birth = BirthDate(seed.DateOfBirth);
+            patient.Name = seed.Name;
+            patient.DateOfBirth = birth;
+            patient.Age = AgeOn(today, birth);
+            patient.Gender = seed.Gender;
+            patient.Address = seed.Address;
+            patient.PhoneNumber = seed.Phone;
+            patient.EmergencyContact = seed.EmergencyContact;
+            patient.BloodType = seed.BloodType;
+            patient.Doctor = doctors[seed.PrimaryDoctor];
+            patients[seed.Email] = patient;
         }
         await db.SaveChangesAsync(ct);
 
-        for (var i = 0; i < doctors.Count; i++)
+        foreach (var seed in catalog.Appointments)
         {
-            if (!await db.DoctorAvailabilities.AnyAsync(x => x.DoctorId == doctors[i].Id, ct))
-                for (var day = 1; day <= 5; day++) db.DoctorAvailabilities.Add(new DoctorAvailability { DoctorId = doctors[i].Id, DayOfWeek = day, StartsAtUtc = new TimeOnly(8, 0), EndsAtUtc = new TimeOnly(16, 0) });
+            var patient = patients[seed.Patient];
+            var doctor = doctors[seed.Doctor];
+            var date = today.AddDays(seed.Weekday - (int)today.DayOfWeek + seed.WeeksOffset * 7);
+            var startsAt = ClinicTime.FromClinic(date.ToDateTime(TimeOnly.MinValue).AddMinutes(seed.ClinicMinute));
+            var status = seed.Status == "auto" ? (startsAt <= now ? "Completed" : "Confirmed") : seed.Status;
+            if (await db.Appointments.AnyAsync(x => x.PatientId == patient.Id && x.StartsAt == startsAt, ct)) continue;
+            var clashes = await db.Appointments.AnyAsync(x => x.DoctorId == doctor.Id && x.StartsAt == startsAt
+                && x.Status != "Cancelled" && x.Status != "Rejected" && x.Status != "Completed", ct);
+            if (clashes) continue;
+            db.Appointments.Add(new Appointment
+            {
+                PatientId = patient.Id, DoctorId = doctor.Id, StartsAt = startsAt, Status = status, Reason = seed.Reason,
+                CancellationReason = seed.CancellationReason,
+                CreatedAt = ClinicTime.FromClinic(today.AddDays(-seed.CreatedDaysAgo).ToDateTime(new TimeOnly(10, 0)))
+            });
         }
+        await db.SaveChangesAsync(ct);
 
-        for (var i = 0; i < patients.Count; i++)
+        foreach (var seed in catalog.MedicalRecords)
         {
-            var patient = patients[i]; var doctor = doctors[i % doctors.Count];
-            var historicalDate = now.Date.AddDays(-12 - i);
-            var nextBusinessDay = now.Date.AddDays(7 + i / 10);
-            while (nextBusinessDay.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday) nextBusinessDay = nextBusinessDay.AddDays(1);
-            var minuteOffset = (i / doctors.Count) * 30;
-            var time = new TimeOnly(8 + minuteOffset / 60, minuteOffset % 60);
-            if (!await db.MedicalRecords.AnyAsync(x => x.PatientId == patient.Id, ct))
-                db.MedicalRecords.Add(new MedicalRecord { PatientId = patient.Id, DoctorId = doctor.Id, RecordType = "Visit", Description = "Synthetic routine follow-up for demonstration.", Diagnosis = i % 2 == 0 ? "Seasonal allergic rhinitis" : "Essential hypertension", ClinicalNotes = "Synthetic demo note. No real patient information.", TreatmentPlan = "Continue the documented care plan and monitor symptoms.", FollowUpRecommendation = "Review with the care team in four weeks.", RecordedAt = historicalDate });
-            if (!await db.PatientClinicalFacts.AnyAsync(x => x.PatientId == patient.Id, ct))
+            var patient = patients[seed.Patient];
+            if (await db.MedicalRecords.AnyAsync(x => x.PatientId == patient.Id, ct)) continue;
+            db.MedicalRecords.Add(new MedicalRecord
             {
-                db.PatientClinicalFacts.Add(new PatientClinicalFact { PatientId = patient.Id, DoctorId = doctor.Id, Kind = "Allergy", Name = Allergies[i % Allergies.Length], Details = "Synthetic demo entry; verify clinically before any real use.", RecordedAtUtc = historicalDate });
-                db.PatientClinicalFacts.Add(new PatientClinicalFact { PatientId = patient.Id, DoctorId = doctor.Id, Kind = "ChronicDisease", Name = i % 2 == 0 ? "Mild asthma" : "Hypertension", Details = "Synthetic demo history.", RecordedAtUtc = historicalDate });
-            }
-            if (!await db.PatientVitalSigns.AnyAsync(x => x.PatientId == patient.Id, ct))
-                db.PatientVitalSigns.Add(new PatientVitalSign { PatientId = patient.Id, DoctorId = doctor.Id, TemperatureCelsius = 36.6m + (i % 4) * 0.1m, PulseBpm = 65 + i % 25, SystolicMmHg = 110 + i % 25, DiastolicMmHg = 70 + i % 15, RespiratoryRate = 14 + i % 5, WeightKg = 55 + i % 35, HeightCm = 155 + i % 30, OxygenSaturationPercent = 96 + i % 5, RecordedAtUtc = historicalDate });
-            if (i % 2 == 0 && !await db.Prescriptions.AnyAsync(x => x.PatientId == patient.Id, ct))
-                db.Prescriptions.Add(new Prescription { PatientId = patient.Id, DoctorId = doctor.Id, Medication = i % 4 == 0 ? "Cetirizine" : "Lisinopril", Dosage = "10 mg", Frequency = "Once daily", Duration = "30 days", PrescribedAt = historicalDate });
-            if (i % 3 == 0 && !await db.LabResults.AnyAsync(x => x.PatientId == patient.Id, ct))
-                db.LabResults.Add(new LabResult { PatientId = patient.Id, DoctorId = doctor.Id, TestName = i % 2 == 0 ? "Complete blood count" : "Lipid panel", ResultSummary = "Synthetic demo result for UI demonstration.", Status = i % 6 == 0 ? "Abnormal" : "Available", ResultDate = historicalDate });
-
-            if (!await db.Appointments.AnyAsync(x => x.PatientId == patient.Id, ct))
+                PatientId = patient.Id, DoctorId = doctors[seed.Doctor].Id, RecordType = seed.RecordType,
+                Description = seed.Description, Diagnosis = seed.Diagnosis, ClinicalNotes = seed.ClinicalNotes,
+                TreatmentPlan = seed.TreatmentPlan, FollowUpRecommendation = seed.FollowUpRecommendation,
+                RecordedAt = RecordedAt(today, seed.DaysAgo)
+            });
+        }
+        foreach (var seed in catalog.ClinicalFacts)
+        {
+            var patient = patients[seed.Patient];
+            if (await db.PatientClinicalFacts.AnyAsync(x => x.PatientId == patient.Id, ct)) continue;
+            db.PatientClinicalFacts.Add(new PatientClinicalFact
             {
-                var status = (i % 4) switch { 0 => "Pending", 1 => "Confirmed", 2 => "Completed", _ => "Cancelled" };
-                var date = status is "Completed" or "Cancelled" ? historicalDate : nextBusinessDay;
-                db.Appointments.Add(new Appointment { PatientId = patient.Id, DoctorId = doctor.Id, StartsAt = date.Add(time.ToTimeSpan()), Status = status,
-                    Reason = "Synthetic routine consultation", CancellationReason = status == "Cancelled" ? "Synthetic demo cancellation" : null, CreatedAt = status is "Completed" or "Cancelled" ? historicalDate.AddDays(-1) : now });
-            }
+                PatientId = patient.Id, DoctorId = doctors[seed.Doctor].Id, Kind = seed.Kind,
+                Name = seed.Name, Details = seed.Details, RecordedAtUtc = RecordedAt(today, seed.DaysAgo)
+            });
+        }
+        foreach (var seed in catalog.VitalSigns)
+        {
+            var patient = patients[seed.Patient];
+            if (await db.PatientVitalSigns.AnyAsync(x => x.PatientId == patient.Id, ct)) continue;
+            db.PatientVitalSigns.Add(new PatientVitalSign
+            {
+                PatientId = patient.Id, DoctorId = doctors[seed.Doctor].Id, TemperatureCelsius = seed.TemperatureCelsius,
+                PulseBpm = seed.PulseBpm, SystolicMmHg = seed.SystolicMmHg, DiastolicMmHg = seed.DiastolicMmHg,
+                RespiratoryRate = seed.RespiratoryRate, WeightKg = seed.WeightKg, HeightCm = seed.HeightCm,
+                OxygenSaturationPercent = seed.OxygenSaturationPercent, RecordedAtUtc = RecordedAt(today, seed.DaysAgo)
+            });
+        }
+        foreach (var seed in catalog.Prescriptions)
+        {
+            var patient = patients[seed.Patient];
+            if (await db.Prescriptions.AnyAsync(x => x.PatientId == patient.Id, ct)) continue;
+            db.Prescriptions.Add(new Prescription
+            {
+                PatientId = patient.Id, DoctorId = doctors[seed.Doctor].Id, Medication = seed.Medication,
+                Dosage = seed.Dosage, Frequency = seed.Frequency, Duration = seed.Duration,
+                PrescribedAt = RecordedAt(today, seed.DaysAgo)
+            });
+        }
+        foreach (var seed in catalog.LabResults)
+        {
+            var patient = patients[seed.Patient];
+            if (await db.LabResults.AnyAsync(x => x.PatientId == patient.Id, ct)) continue;
+            db.LabResults.Add(new LabResult
+            {
+                PatientId = patient.Id, DoctorId = doctors[seed.Doctor].Id, TestName = seed.TestName,
+                ResultSummary = seed.ResultSummary, Status = seed.Status, ResultDate = RecordedAt(today, seed.DaysAgo)
+            });
         }
         await db.SaveChangesAsync(ct);
 
-        if (!await db.AdminAuditLogs.AnyAsync(x => x.Action == "DemoDataSeeded", ct))
-            db.AdminAuditLogs.Add(new AdminAuditLog { ActorUserId = admin.Id, ActorRole = "Admin", Action = "DemoDataSeeded", EntityType = "DemoDataset", EntityId = "medicore-demo-v1", OccurredAtUtc = now, SafeMetadataJson = "{\"synthetic\":true,\"patients\":40,\"doctors\":10}" });
+        // The audit row is attributed to an admin that already exists. A local database has none, so one is
+        // created there only; the hosted route (the .sql script) never adds an admin account.
+        var admin = await db.Users.FirstOrDefaultAsync(x => x.Role == "Admin", ct);
+        if (admin is null)
+        {
+            admin = await GetOrCreateUserAsync(string.IsNullOrWhiteSpace(configuredAdminEmail) ? "admin@medicore.example.test" : configuredAdminEmail.Trim(), "Admin");
+            await db.SaveChangesAsync(ct);
+        }
+        if (!await db.AdminAuditLogs.AnyAsync(x => x.Action == "DemoDataSeeded" && x.EntityId == "medicore-egyptian-demo-v1", ct))
+            db.AdminAuditLogs.Add(new AdminAuditLog
+            {
+                ActorUserId = admin.Id, ActorRole = "Admin", Action = "DemoDataSeeded", EntityType = "DemoDataset",
+                EntityId = "medicore-egyptian-demo-v1", OccurredAtUtc = now,
+                SafeMetadataJson = "{\"synthetic\":true,\"departments\":8,\"specialties\":16,\"doctors\":8,\"patients\":12,\"appointments\":60}"
+            });
         await db.SaveChangesAsync(ct);
 
-        var newlyCreated = generatedPassword;
-        return new DemoSeedResult(DepartmentCatalog.Length, DepartmentCatalog.Length, doctors.Count, patients.Count,
-            await db.Appointments.CountAsync(ct), newlyCreated);
+        return new DemoSeedResult(catalog.Departments.Count, catalog.Specialties.Count, catalog.Doctors.Count,
+            catalog.Patients.Count, await db.Appointments.CountAsync(ct), createdAnyAccount ? password : null);
     }
+
+    private static DateTime BirthDate(string value) =>
+        DateTime.SpecifyKind(DateTime.ParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture), DateTimeKind.Utc);
+
+    private static DateTime RecordedAt(DateOnly today, int daysAgo) =>
+        ClinicTime.FromClinic(today.AddDays(-daysAgo).ToDateTime(new TimeOnly(10, 0)));
+
+    private static int AgeOn(DateOnly today, DateTime birth)
+    {
+        var age = today.Year - birth.Year;
+        return birth.Date.AddYears(age) > today.ToDateTime(TimeOnly.MinValue) ? age - 1 : age;
+    }
+
+    private sealed record DemoCatalog(string Password, string Domain, List<DemoDepartment> Departments,
+        List<DemoSpecialty> Specialties, List<DemoDoctor> Doctors, List<DemoPatient> Patients,
+        List<DemoAppointment> Appointments, List<DemoRecord> MedicalRecords, List<DemoFact> ClinicalFacts,
+        List<DemoVital> VitalSigns, List<DemoPrescription> Prescriptions, List<DemoLab> LabResults);
+    private sealed record DemoDepartment(string Name, string Description, string Location, string ContactNumber);
+    private sealed record DemoSpecialty(string Name, string Department);
+    private sealed record DemoAvailability(int DayOfWeek, string StartsAt, string EndsAt);
+    private sealed record DemoDoctor(string Email, string Name, string Department, string Specialty, string Gender,
+        string DateOfBirth, string Phone, string Address, string Licence, string Qualifications, int Years, decimal Fee,
+        string Biography, string Employment, List<DemoAvailability> Availability, List<string> Reasons);
+    private sealed record DemoPatient(string Email, string Name, string Gender, string DateOfBirth, string Phone,
+        string Address, string EmergencyContact, string BloodType, string PrimaryDoctor);
+    private sealed record DemoAppointment(string Doctor, string Patient, int WeeksOffset, int Weekday, int ClinicMinute,
+        string Status, string Reason, string? CancellationReason, int CreatedDaysAgo);
+    private sealed record DemoRecord(string Patient, string Doctor, string RecordType, string Description, string Diagnosis,
+        string ClinicalNotes, string TreatmentPlan, string FollowUpRecommendation, int DaysAgo);
+    private sealed record DemoFact(string Patient, string Doctor, string Kind, string Name, string Details, int DaysAgo);
+    private sealed record DemoVital(string Patient, string Doctor, decimal TemperatureCelsius, int PulseBpm, int SystolicMmHg,
+        int DiastolicMmHg, int RespiratoryRate, decimal WeightKg, decimal HeightCm, int OxygenSaturationPercent, int DaysAgo);
+    private sealed record DemoPrescription(string Patient, string Doctor, string Medication, string Dosage, string Frequency, string Duration, int DaysAgo);
+    private sealed record DemoLab(string Patient, string Doctor, string TestName, string ResultSummary, string Status, int DaysAgo);
 }
