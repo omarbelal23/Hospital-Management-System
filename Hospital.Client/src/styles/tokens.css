@@ -1,29 +1,88 @@
 :root {
-  font-family: 'DM Sans', Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  color: #182338;
-  background: #f4f6fa;
+  /* Type */
+  --font-ui: 'DM Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: 'Manrope', 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+
+  --fs-2xs: 11px;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-base: 15px;
+  --fs-lg: 17px;
+  --fs-xl: 20px;
+  --fs-2xl: 24px;
+  --fs-3xl: 30px;
+
+  /* Ink */
+  --ink-900: #0f172a;
+  --ink-800: #1c2a3a;
+  --ink-700: #344054;
+  --ink-600: #475467;
+  --ink-500: #667085;
+  --ink-400: #98a2b3;
+  --ink-300: #c6ced9;
+
+  /* Surfaces */
+  --paper: #ffffff;
+  --paper-muted: #f8f9fb;
+  --canvas: #f5f6f8;
+  --line: #e5e8ee;
+  --line-soft: #eef1f5;
+  --line-strong: #d3dae4;
+
+  /* Brand */
+  --brand-900: #0c1a22;
+  --brand-800: #10262f;
+  --brand-700: #17323d;
+  --accent: #0b6f63;
+  --accent-strong: #095a50;
+  --accent-soft: #e7f4f1;
+  --accent-line: #bfe0d9;
+
+  /* Status */
+  --green: #087443;
+  --green-soft: #e8f6ee;
+  --green-line: #c3e7d4;
+  --amber: #a85a06;
+  --amber-soft: #fdf3e3;
+  --amber-line: #f2ddb6;
+  --red: #b42318;
+  --red-soft: #fdeceb;
+  --red-line: #f6d3d0;
+  --blue: #175cd3;
+  --blue-soft: #eaf1fd;
+  --blue-line: #cbdcfa;
+  --violet: #5925dc;
+  --violet-soft: #f1ecfd;
+  --violet-line: #ddd1fb;
+
+  /* Space */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+
+  /* Radius + elevation */
+  --radius-sm: 8px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --shadow-xs: 0 1px 2px rgba(16, 24, 40, .04);
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .04);
+  --shadow-pop: 0 16px 40px -12px rgba(16, 24, 40, .22), 0 4px 12px -6px rgba(16, 24, 40, .1);
+
+  /* Layout */
+  --sidebar-width: 264px;
+  --topbar-height: 68px;
+
+  font-family: var(--font-ui);
+  color: var(--ink-700);
+  background: var(--canvas);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  --ink: #182338;
-  --muted: #77839a;
-  --muted-dark: #59677f;
-  --line: #e8ecf2;
-  --line-strong: #dfe5ee;
-  --paper: #ffffff;
-  --canvas: #f4f6fa;
-  --blue: #2d61c7;
-  --blue-deep: #1d4fae;
-  --blue-soft: #edf3ff;
-  --teal: #159b88;
-  --teal-soft: #eaf8f5;
-  --violet: #7959c6;
-  --violet-soft: #f2effb;
-  --amber: #d18b27;
-  --amber-soft: #fff6e8;
-  --red: #c8505a;
-  --red-soft: #fff0f1;
-  --sidebar: #14243c;
-  --sidebar-deep: #101f35;
-  --radius: 16px;
-  --shadow-card: 0 2px 8px rgba(26, 42, 69, .025), 0 12px 32px rgba(26, 42, 69, .035);
+  -webkit-font-smoothing: antialiased;
 }

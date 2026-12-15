@@ -5,17 +5,6 @@ import { getApiError } from '../services/http.js';
 import { Badge, EmptyState, ErrorState, LoadingState } from '../components/UI.jsx';
 import { CLINIC_TIME_LABEL, clinicToday, formatClinicDate, formatClinicDateTime, formatClinicTime } from '../utils/clinicTime.js';
 
-const headings = {
-  home: ['Patient overview', 'Your personal care information from the hospital API.'],
-  profile: ['My profile', 'Manage your permitted contact and personal details.'],
-  'clinical-profile': ['Medical profile', 'Review clinical information recorded by your care team.'],
-  appointments: ['My appointments', 'Review requests, upcoming visits, and appointment history.'],
-  book: ['Book an appointment', 'Choose a doctor and request a time. The doctor must confirm your request.'],
-  history: ['Medical history', 'Clinical entries entered by your assigned care team.'],
-  prescriptions: ['My prescriptions', 'Medication instructions recorded by your doctor.'],
-  labs: ['Laboratory results', 'Results and files provided by your doctor.'],
-  notifications: ['Notifications', 'Updates recorded by the hospital system.'],
-};
 
 export default function PatientPortalPage({ section = 'home' }) {
   const [data, setData] = useState(null); const [error, setError] = useState(''); const [busy, setBusy] = useState(false); const [version, setVersion] = useState(0); const [profileMissing, setProfileMissing] = useState(false); const navigate = useNavigate();
@@ -57,9 +46,9 @@ export default function PatientPortalPage({ section = 'home' }) {
   async function markRead(id) { try { await api.markRead(id); refresh(); } catch (e) { setError(getApiError(e)); } }
   async function download(item) { try { const response = await api.downloadLab(item.id); const href = URL.createObjectURL(response.data); const anchor = document.createElement('a'); anchor.href = href; anchor.download = item.fileName || 'lab-result'; anchor.click(); URL.revokeObjectURL(href); } catch (e) { setError(getApiError(e)); } }
 
-  const [title, description] = headings[section] || headings.home;
   return <>
-    <section className="surface-card patient-portal-card"><div className="section-title-row"><div><div className="section-eyebrow">PATIENT SERVICES · LIVE API</div><h2>{title}</h2><p>{description}</p></div>{section === 'home' && <button className="button button-primary" onClick={() => navigate('/patient/book')}>Request an appointment</button>}</div>
+    {section === 'home' && <div className="page-actions portal-actions"><button className="button button-primary" onClick={() => navigate('/patient/book')}>Request an appointment</button></div>}
+    <section className="surface-card patient-portal-card">
       {error && <ErrorState message={error} onRetry={load} />}
       {!data && !error && <LoadingState label="Loading your records…" />}
       {data && section === 'home' && <Dashboard data={data} />}
@@ -72,7 +61,7 @@ export default function PatientPortalPage({ section = 'home' }) {
       {data && section === 'labs' && <RecordList items={data} empty="No laboratory results are available." render={x => <><strong>{x.testName}</strong><Badge tone={x.status === 'Abnormal' ? 'red' : 'blue'}>{x.status}</Badge><span>{x.resultSummary || 'No summary provided'} · {date(x.resultDate)}</span>{x.hasFile && <button className="button button-secondary button-small" onClick={() => download(x)}>Download result</button>}</>} />}
       {data && section === 'notifications' && <RecordList items={data} empty="You have no notifications." render={x => <><strong>{x.title}</strong><span>{x.message}</span><small>{date(x.createdAt)} {x.readAt ? '· Read' : '· New'}</small>{!x.readAt && <button className="button button-secondary button-small" onClick={() => markRead(x.id)}>Mark as read</button>}</>} />}
     </section>
-    <p className="portal-security-note">Your portal requests are scoped to the authenticated patient account. Medical records, prescriptions, and results are read-only for patients.</p>
+    <p className="portal-security-note">Your records are private to your account. Prescriptions and results are read-only; ask your care team to correct anything that looks wrong.</p>
   </>;
 }
 
