@@ -50,6 +50,17 @@ describe('patient medical profile and booking', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 
+  it('prints the doctor title once when the stored name already carries it', async () => {
+    patientPortalApi.prescriptions.mockResolvedValue([
+      { id: 1, medication: 'Atorvastatin', dosage: '20 mg', frequency: 'Once daily', duration: '90 days', prescribedAt: '2030-01-01T10:00:00Z', doctorName: 'Dr. Morgan' },
+      { id: 2, medication: 'Bisoprolol', dosage: '2.5 mg', frequency: 'Once daily', duration: '30 days', prescribedAt: '2030-01-01T10:00:00Z', doctorName: 'Morgan' },
+    ]);
+    renderPatient('/patient/prescriptions', 'prescriptions');
+    await screen.findByText('Atorvastatin');
+    expect(screen.queryByText(/Dr\.\s*Dr\./)).not.toBeInTheDocument();
+    expect(screen.getAllByText(/Dr\. Morgan/).length).toBe(2);
+  });
+
   it('offers a clear empty state when no doctor can be booked', async () => {
     patientPortalApi.doctors.mockResolvedValue([]);
     renderPatient('/patient/book', 'book');
