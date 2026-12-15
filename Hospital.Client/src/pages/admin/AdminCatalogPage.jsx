@@ -15,7 +15,7 @@ export default function AdminCatalogPage({ kind }) {
   const [departmentFilter, setDepartmentFilter] = useState(''); const [departments, setDepartments] = useState([]); const [data, setData] = useState(null);
   const [active, setActive] = useState(''); const [error, setError] = useState(''); const [loading, setLoading] = useState(true); const [refresh, setRefresh] = useState(0);
   const [editing, setEditing] = useState(false); const [form, setForm] = useState(emptyDepartment); const [formError, setFormError] = useState(''); const [busy, setBusy] = useState(false); const toast = useToast();
-  useEffect(() => { const c = new AbortController(); adminApi.departments({ page: 1, size: 100, active: true }, c.signal).then((x) => setDepartments(x.items)).catch((e) => { if (!c.signal.aborted) setError(getApiError(e)); }); return () => c.abort(); }, [refresh]);
+  useEffect(() => { const c = new AbortController(); adminApi.departments({ page: 1, size: 100, active: true }, c.signal).then((x) => setDepartments(Array.isArray(x?.items) ? x.items : [])).catch((e) => { if (!c.signal.aborted) setError(getApiError(e)); }); return () => c.abort(); }, [refresh]);
   useEffect(() => { const c = new AbortController(); setLoading(true); setError('');
     const params = { search: debouncedSearch || undefined, active: active === '' ? undefined : active === 'true', page, size: 20 };
     const request = specialty ? adminApi.specialties({ ...params, departmentId: departmentFilter || undefined }, c.signal) : adminApi.departments(params, c.signal);

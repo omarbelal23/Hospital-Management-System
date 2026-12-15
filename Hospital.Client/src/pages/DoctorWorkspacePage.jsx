@@ -53,15 +53,16 @@ export default function DoctorWorkspacePage() {
 
   if (appointments === null && !error) return <LoadingState label="Loading your assigned appointments…" />;
   if (appointments === null && error) return <ErrorState message={error} onRetry={() => setReload((value) => value + 1)} />;
-  const pending = appointments.filter((item) => item.status === 'Pending').length;
-  const confirmed = appointments.filter((item) => item.status === 'Confirmed').length;
-  const completed = appointments.filter((item) => item.status === 'Completed').length;
-  const sorted = [...appointments].sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt));
+  const appointmentList = Array.isArray(appointments) ? appointments : [];
+  const pending = appointmentList.filter((item) => item.status === 'Pending').length;
+  const confirmed = appointmentList.filter((item) => item.status === 'Confirmed').length;
+  const completed = appointmentList.filter((item) => item.status === 'Completed').length;
+  const sorted = [...appointmentList].sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt));
 
   return <div className="admin-dashboard">
     {error && <ErrorState title="Appointment update failed" message={error} onRetry={() => setReload((value) => value + 1)} />}
     <div className="stats-grid">
-      <StatCard label="Assigned appointments" value={appointments.length} note="Your schedule" icon={CalendarDays} tone="blue" />
+      <StatCard label="Assigned appointments" value={appointmentList.length} note="Your schedule" icon={CalendarDays} tone="blue" />
       <StatCard label="Pending" value={pending} note="Awaiting your review" icon={Clock3} tone="amber" />
       <StatCard label="Confirmed" value={confirmed} note="Scheduled visits" icon={CheckCircle2} tone="teal" />
       <StatCard label="Completed" value={completed} note="Finished visits" icon={CheckCircle2} tone="violet" />
@@ -104,6 +105,11 @@ function PatientChartModal({ patientId, onClose }) {
     doctorPortalApi.chart(patientId).then(setChart).catch((requestError) => setError(getApiError(requestError)));
   }, [patientId]);
   useEffect(() => { load(); }, [load]);
+  const history = Array.isArray(chart?.medicalHistory) ? chart.medicalHistory : [];
+  const prescriptions = Array.isArray(chart?.prescriptions) ? chart.prescriptions : [];
+  const labs = Array.isArray(chart?.labResults) ? chart.labResults : [];
+  const facts = Array.isArray(chart?.clinicalFacts) ? chart.clinicalFacts : [];
+  const vitals = Array.isArray(chart?.vitalSigns) ? chart.vitalSigns : [];
 
   async function addPrescription(event) {
     event.preventDefault();
@@ -156,21 +162,21 @@ function PatientChartModal({ patientId, onClose }) {
       </form>}
 
       <h3>Medical history</h3>
-      {chart.medicalHistory.length ? <div className="table-scroll"><table className="data-table"><thead><tr><th>Recorded</th><th>Type</th><th>Diagnosis</th><th>Recorded by</th></tr></thead><tbody>
-        {chart.medicalHistory.map((row) => <tr key={row.id}><td>{formatClinicDate(row.recordedAt)}</td><td>{row.recordType}</td><td>{row.diagnosis || row.description}</td><td>{row.doctorName || '—'}</td></tr>)}
+      {history.length ? <div className="table-scroll"><table className="data-table"><thead><tr><th>Recorded</th><th>Type</th><th>Diagnosis</th><th>Recorded by</th></tr></thead><tbody>
+        {history.map((row) => <tr key={row.id}><td>{formatClinicDate(row.recordedAt)}</td><td>{row.recordType}</td><td>{row.diagnosis || row.description}</td><td>{row.doctorName || '—'}</td></tr>)}
       </tbody></table></div> : <p className="form-info">No visit records yet.</p>}
 
       <h3>Prescriptions</h3>
-      {chart.prescriptions.length ? <ul className="chart-list">{chart.prescriptions.map((row) => <li key={row.id}><strong>{row.medication}</strong> · {row.dosage} · {row.frequency} · {row.duration}<small>{formatClinicDate(row.prescribedAt)} · {row.doctorName || '—'}</small></li>)}</ul> : <p className="form-info">No prescriptions yet.</p>}
+      {prescriptions.length ? <ul className="chart-list">{prescriptions.map((row) => <li key={row.id}><strong>{row.medication}</strong> · {row.dosage} · {row.frequency} · {row.duration}<small>{formatClinicDate(row.prescribedAt)} · {row.doctorName || '—'}</small></li>)}</ul> : <p className="form-info">No prescriptions yet.</p>}
 
       <h3>Laboratory results</h3>
-      {chart.labResults.length ? <ul className="chart-list">{chart.labResults.map((row) => <li key={row.id}><strong>{row.testName}</strong> <Badge tone={row.status === 'Abnormal' ? 'red' : row.status === 'Pending' ? 'amber' : 'green'}>{row.status}</Badge><small>{formatClinicDate(row.resultDate)} · {row.resultSummary || 'No summary'}{row.hasFile ? ' · file attached' : ''}</small></li>)}</ul> : <p className="form-info">No laboratory results yet.</p>}
+      {labs.length ? <ul className="chart-list">{labs.map((row) => <li key={row.id}><strong>{row.testName}</strong> <Badge tone={row.status === 'Abnormal' ? 'red' : row.status === 'Pending' ? 'amber' : 'green'}>{row.status}</Badge><small>{formatClinicDate(row.resultDate)} · {row.resultSummary || 'No summary'}{row.hasFile ? ' · file attached' : ''}</small></li>)}</ul> : <p className="form-info">No laboratory results yet.</p>}
 
       <h3>Clinical notes and allergies</h3>
-      {chart.clinicalFacts.length ? <ul className="chart-list">{chart.clinicalFacts.map((row) => <li key={row.id}><strong>{row.kind}</strong> · {row.name}{row.details ? ` · ${row.details}` : ''}<small>{formatClinicDate(row.recordedAtUtc)}</small></li>)}</ul> : <p className="form-info">Nothing recorded.</p>}
+      {facts.length ? <ul className="chart-list">{facts.map((row) => <li key={row.id}><strong>{row.kind}</strong> · {row.name}{row.details ? ` · ${row.details}` : ''}<small>{formatClinicDate(row.recordedAtUtc)}</small></li>)}</ul> : <p className="form-info">Nothing recorded.</p>}
 
       <h3>Vital signs</h3>
-      {chart.vitalSigns.length ? <ul className="chart-list">{chart.vitalSigns.map((row) => <li key={row.id}><strong>{row.temperatureCelsius ? `${row.temperatureCelsius} °C` : '—'}</strong> · pulse {row.pulseBpm ?? '—'} · BP {row.systolicMmHg ?? '—'}/{row.diastolicMmHg ?? '—'} · SpO₂ {row.oxygenSaturationPercent ?? '—'}%<small>{formatClinicDate(row.recordedAtUtc)}</small></li>)}</ul> : <p className="form-info">No vital signs recorded.</p>}
+      {vitals.length ? <ul className="chart-list">{vitals.map((row) => <li key={row.id}><strong>{row.temperatureCelsius ? `${row.temperatureCelsius} °C` : '—'}</strong> · pulse {row.pulseBpm ?? '—'} · BP {row.systolicMmHg ?? '—'}/{row.diastolicMmHg ?? '—'} · SpO₂ {row.oxygenSaturationPercent ?? '—'}%<small>{formatClinicDate(row.recordedAtUtc)}</small></li>)}</ul> : <p className="form-info">No vital signs recorded.</p>}
     </>}
   </Modal>;
 }
@@ -178,7 +184,7 @@ function PatientChartModal({ patientId, onClose }) {
 function DoctorAvailability() {
   const [rows, setRows] = useState([]); const [error, setError] = useState(''); const [busy, setBusy] = useState(false); const [notice, setNotice] = useState('');
   useEffect(() => { doctorPortalApi.availability().then((data) => setRows(weekdays.map((_, day) => {
-    const row = data.find((entry) => entry.dayOfWeek === day);
+    const row = (Array.isArray(data) ? data : []).find((entry) => entry.dayOfWeek === day);
     return row ? { dayOfWeek: day, enabled: true, startsAt: row.startsAt.slice(0, 5), endsAt: row.endsAt.slice(0, 5) }
       : { dayOfWeek: day, enabled: false, startsAt: '09:00', endsAt: '17:00' };
   }))).catch((e) => setError(getApiError(e))); }, []);

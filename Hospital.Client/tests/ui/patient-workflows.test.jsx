@@ -6,6 +6,8 @@ import PatientPortalPage from '../../src/pages/PatientPortalPage.jsx';
 import { patientPortalApi } from '../../src/services/patientPortalApi.js';
 
 vi.mock('../../src/services/patientPortalApi.js', () => ({ patientPortalApi: {
+  dashboard: vi.fn(), profile: vi.fn(), appointments: vi.fn(), history: vi.fn(),
+  prescriptions: vi.fn(), labs: vi.fn(), notifications: vi.fn(),
   clinicalProfile: vi.fn(), doctors: vi.fn(), availableSlots: vi.fn(), book: vi.fn(),
 } }));
 
@@ -25,6 +27,33 @@ describe('patient medical profile and booking', () => {
     expect(await screen.findByText('O+')).toBeInTheDocument();
     expect(screen.getByText('Latex')).toBeInTheDocument();
     expect(screen.getByText(/72 bpm/)).toBeInTheDocument();
+  });
+
+  it('never renders a section with the previous section\'s payload', async () => {
+    // Navigating between portal routes re-renders the same component with a new
+    // section before the fetch for it resolves. The booking form used to receive
+    // the dashboard object and crash on doctors.map, blanking the whole app.
+    patientPortalApi.dashboard.mockResolvedValue({ profile: { name: 'Nour Khaled', age: 34, gender: 'Female' }, upcomingAppointments: [], previousAppointments: [], prescriptions: [], medicalRecords: [], labResults: [], notifications: [] });
+    patientPortalApi.doctors.mockResolvedValue([{ id: 7, name: 'Dr. Morgan', specialty: 'Cardiology' }]);
+    const { rerender } = render(<MemoryRouter><PatientPortalPage section="home" /></MemoryRouter>);
+    expect(await screen.findByText('Nour Khaled')).toBeInTheDocument();
+    rerender(<MemoryRouter><PatientPortalPage section="book" /></MemoryRouter>);
+    expect(await screen.findByLabelText('Doctor / specialty')).toBeInTheDocument();
+    rerender(<MemoryRouter><PatientPortalPage section="home" /></MemoryRouter>);
+    expect(await screen.findByText('Nour Khaled')).toBeInTheDocument();
+  });
+
+  it('shows an error state instead of crashing when the doctor list fails', async () => {
+    patientPortalApi.doctors.mockRejectedValue({ response: { status: 500, data: { detail: 'Doctors are unavailable.' } } });
+    renderPatient('/patient/book', 'book');
+    expect(await screen.findByText('Doctors are unavailable.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  it('offers a clear empty state when no doctor can be booked', async () => {
+    patientPortalApi.doctors.mockResolvedValue([]);
+    renderPatient('/patient/book', 'book');
+    expect(await screen.findByText('No doctors to book with yet')).toBeInTheDocument();
   });
 
   it('requests and submits a real available slot from the booking workflow', async () => {
