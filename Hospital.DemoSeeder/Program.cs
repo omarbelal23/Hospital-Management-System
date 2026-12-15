@@ -35,12 +35,12 @@ try
     var pending = await db.Database.GetPendingMigrationsAsync();
     if (pending.Any()) await db.Database.MigrateAsync();
     var result = await DemoDataSeeder.SeedAsync(db, new PasswordHasher<User>());
-    Console.WriteLine($"Demo dataset ready: {result.Departments} departments, {result.Specialties} specialties, {result.Doctors} doctors, 40 synthetic patients, {result.Appointments} appointments.");
-    Console.WriteLine("Medical records, clinical facts, vital signs, prescriptions and laboratory results were linked to synthetic patient accounts.");
+    Console.WriteLine($"Demo dataset ready: {result.Departments} departments, {result.Specialties} specialties, {result.Doctors} doctors, {result.Patients} patients, {result.Appointments} appointments.");
+    Console.WriteLine("Every seeded doctor and patient signs in with the demo password. The catalogue is Hospital.Infrastructure/Seeding/demo-catalog.json.");
     if (result.GeneratedPassword is not null)
     {
-        Console.WriteLine("Development-only demo account password (shown once; save locally): " + result.GeneratedPassword);
-        Console.WriteLine("Accounts: admin@medicore.example.test; doctor01-doctor10@medicore.example.test; patient01-patient40@medicore.example.test");
+        Console.WriteLine("Demo account password (shown once; save locally): " + result.GeneratedPassword);
+        Console.WriteLine("Accounts: the doctor and patient addresses listed in demo-catalog.json, plus admin@medicore.example.test.");
     }
     else if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("MEDICORE_DEMO_PASSWORD")))
         Console.WriteLine("Demo account credentials were supplied via MEDICORE_DEMO_PASSWORD and were not printed.");
