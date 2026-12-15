@@ -17,7 +17,7 @@ The hosted demo runs on synthetic data: no real patients, and nothing entered th
 | Doctor | `ahmed.elshazly@example.com` | `MediCoreDemo#2026` |
 | Patient | `hassan.elsayed@example.com` | `MediCoreDemo#2026` |
 
-Both accounts sign in at https://medicore-clinic.runasp.net/login. Admin access is deliberately not published as a demo login; the admin side is covered by the API and by the tests, and the demo data is visible through the doctor and patient accounts.
+Both accounts sign in at https://medicore-clinic.runasp.net/login. Admin access is not published as a demo login; the doctor and patient accounts show the same demo data.
 
 ## Screenshots
 
