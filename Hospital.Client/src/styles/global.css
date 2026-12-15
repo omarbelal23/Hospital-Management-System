@@ -1238,3 +1238,14 @@ input[type="file"]:focus-visible { border-color: var(--accent); outline: 2px sol
 .chart-entry-form { background: var(--paper-muted); border: 1px solid var(--line-soft); border-radius: var(--radius); padding: var(--sp-4); }
 .chart-entry-form .form-actions { margin-top: 2px; }
 .chart-table-card .data-table td { vertical-align: top; }
+
+/* Cards must be able to shrink: without min-width:0 a row's longest cell (an
+   action pair, a date) keeps the row wider than the phone and the right edge
+   of every value is clipped. */
+@media (max-width: 720px) {
+  :is(.admin-table-card, .chart-table-card) .data-table tbody { grid-template-columns: minmax(0, 1fr); }
+  :is(.admin-table-card, .chart-table-card) .data-table tr { min-width: 0; }
+  :is(.admin-table-card, .chart-table-card) .data-table td { min-width: 0; overflow-wrap: anywhere; }
+  :is(.admin-table-card, .chart-table-card) .data-table td::before { min-width: 0; }
+  :is(.admin-table-card, .chart-table-card) .data-table .admin-row-actions { flex-wrap: wrap; }
+}
