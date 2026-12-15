@@ -1,3 +1,4 @@
+using Hospital.Application;
 using Hospital.Application.Abstractions.Repositories;
 using Hospital.Application.Dtos;
 using Hospital.Domain.Entities;
@@ -8,13 +9,12 @@ namespace Hospital.Infrastructure.Repositories;
 
 public sealed class AdminRepository(HospitalDbContext db) : IAdminRepository
 {
-    public async Task<AdminOverviewDTO> GetOverviewAsync(DateTime utcToday, CancellationToken ct = default)
+    public async Task<AdminOverviewDTO> GetOverviewAsync(DateTime todayStartUtc, DateTime todayEndUtc, CancellationToken ct = default)
     {
-        var tomorrow = utcToday.AddDays(1);
         var statusQuery = db.Appointments.AsNoTracking().GroupBy(a => a.Status)
             .Select(g => new AdminMetricDTO(g.Key, g.Count()));
         var statuses = await statusQuery.ToListAsync(ct);
-        var since = new DateTime(utcToday.Year, utcToday.Month, 1).AddMonths(-11);
+        var since = new DateTime(todayStartUtc.Year, todayStartUtc.Month, 1).AddMonths(-11);
         var monthlyRows = await db.Appointments.AsNoTracking().Where(a => a.StartsAt >= since)
             .GroupBy(a => new { a.StartsAt.Year, a.StartsAt.Month })
             .Select(g => new { g.Key.Year, g.Key.Month, Count = g.Count() }).ToListAsync(ct);
@@ -31,7 +31,7 @@ public sealed class AdminRepository(HospitalDbContext db) : IAdminRepository
             await db.Patients.CountAsync(ct),
             await db.Doctors.CountAsync(d => d.IsActive && (d.User == null || d.User.IsActive), ct),
             await db.Appointments.CountAsync(ct),
-            await db.Appointments.CountAsync(a => a.StartsAt >= utcToday && a.StartsAt < tomorrow, ct),
+            await db.Appointments.CountAsync(a => a.StartsAt >= todayStartUtc && a.StartsAt < todayEndUtc, ct),
             await db.Appointments.CountAsync(a => a.Status == "Pending", ct),
             await db.Appointments.CountAsync(a => a.Status == "Completed", ct),
             await db.Appointments.CountAsync(a => a.Status == "Cancelled", ct),
@@ -52,7 +52,10 @@ public sealed class AdminRepository(HospitalDbContext db) : IAdminRepository
         if (specialtyId is not null) query = query.Where(d => d.SpecialtyId == specialtyId);
         if (active is not null) query = query.Where(d => d.IsActive == active && (d.User == null || d.User.IsActive == active));
         var total = await query.CountAsync(ct);
-        var rows = await ProjectDoctors(query).OrderBy(d => d.FullName).Skip((page - 1) * size).Take(size).ToListAsync(ct);
+        // Order the entity query. Ordering the projected DTO cannot be translated by EF Core,
+        // which is what made this endpoint return HTTP 500 for every request.
+        var rows = await ProjectDoctors(query.OrderBy(d => d.Name).ThenBy(d => d.Id))
+            .Skip((page - 1) * size).Take(size).ToListAsync(ct);
         return new(rows, page, size, total);
     }
 
@@ -99,7 +102,10 @@ public sealed class AdminRepository(HospitalDbContext db) : IAdminRepository
         doctor.Qualifications = request.Qualifications.Trim(); doctor.YearsOfExperience = request.YearsOfExperience; doctor.ConsultationFee = request.ConsultationFee;
         doctor.Biography = request.Biography?.Trim(); doctor.DepartmentId = request.DepartmentId; doctor.SpecialtyId = request.SpecialtyId;
         doctor.EmploymentStatus = request.EmploymentStatus;
-        doctor.ProfileImagePath = request.ProfileImagePath?.Trim(); doctor.Specialty = null;
+        doctor.ProfileImagePath = request.ProfileImagePath?.Trim();
+        // The legacy Specialty text column feeds older screens and the patient directory.
+        // It used to be set to null here, which is why an edited doctor showed no specialty.
+        doctor.Specialty = await db.Specialties.Where(s => s.Id == request.SpecialtyId).Select(s => s.Name).SingleOrDefaultAsync(ct);
         db.AdminAuditLogs.Add(audit); await db.SaveChangesAsync(ct); return true;
     }
 
@@ -225,12 +231,21 @@ public sealed class AdminRepository(HospitalDbContext db) : IAdminRepository
                 a.Doctor.DepartmentId, a.Doctor.Department == null ? null : a.Doctor.Department.Name)).ToListAsync(ct);
         return new(rows, page, size, total);
     }
-    public async Task<bool> CancelAppointmentAsync(int id, string reason, AdminAuditLog audit, CancellationToken ct = default)
+    public async Task<bool> CancelAppointmentAsync(int id, string reason, DateTime nowUtc, AdminAuditLog audit, CancellationToken ct = default)
     {
-        var appointment = await db.Appointments.SingleOrDefaultAsync(a => a.Id == id, ct);
+        var appointment = await db.Appointments.Include(a => a.Doctor).SingleOrDefaultAsync(a => a.Id == id, ct);
         if (appointment is null) return false;
         if (appointment.Status is "Cancelled" or "Completed" or "Rejected") throw new InvalidOperationException("The appointment is already in a final state and cannot be cancelled.");
+        if (appointment.StartsAt <= nowUtc) throw new InvalidOperationException("This appointment has already started and can no longer be cancelled.");
         appointment.Status = "Cancelled"; appointment.CancellationReason = reason.Trim();
+        // A doctor's cancellation already tells the patient; an admin's cancellation used to stay silent.
+        db.PatientNotifications.Add(new PatientNotification
+        {
+            PatientId = appointment.PatientId,
+            Title = "Appointment cancelled",
+            Message = $"The hospital cancelled your appointment with {appointment.Doctor?.Name ?? "your doctor"} on {ClinicTime.Format(appointment.StartsAt)}. Reason: {appointment.CancellationReason}",
+            Kind = "Appointment"
+        });
         db.AdminAuditLogs.Add(audit); await db.SaveChangesAsync(ct); return true;
     }
 

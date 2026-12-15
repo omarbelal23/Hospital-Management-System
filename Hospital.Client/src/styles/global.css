@@ -303,3 +303,8 @@ h1, h2, h3, p { margin-top: 0; }
 @media(max-width: 600px) { .admin-stats-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }.admin-month-chart { gap: 4px; height: 175px; }.admin-month-column small { font-size: 7px; }.admin-dashboard-footnote { align-items: flex-start; flex-direction: column; gap: 8px; }.admin-pager { align-items: flex-start; flex-direction: column; gap: 10px; }.admin-pager > div { align-self: flex-end; }.admin-detail-grid,.admin-doctor-form { grid-template-columns: 1fr; }.admin-doctor-form .field-full { grid-column: auto; }.admin-toolbar { align-items: stretch; }.admin-toolbar select,.admin-search { min-width: 100%; width: 100%; }.admin-date-filter { flex: 1; }.admin-date-filter input { width: 100%; } }
 
 .field-label { color: #526177; font-size: inherit; font-weight: inherit; }
+
+/* Doctor patient chart lists */
+.chart-list { list-style: none; margin: 0 0 1.25rem; padding: 0; display: grid; gap: 0.5rem; }
+.chart-list li { background: var(--surface-muted, #f6f8fb); border: 1px solid var(--border-soft, #e2e8f0); border-radius: 10px; padding: 0.6rem 0.8rem; font-size: 0.9rem; }
+.chart-list li small { display: block; color: var(--text-muted, #64748b); margin-top: 0.15rem; }

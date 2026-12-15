@@ -51,7 +51,10 @@ if (File.Exists(Path.Combine(builder.Environment.ContentRootPath, ForwardDatabas
 // The bootstrap is a no-op unless protected BootstrapAdmin credentials are present.
 // Register it after any explicitly enabled forward migrations so its insert uses the current schema.
 builder.Services.AddHostedService<Hospital.Infrastructure.Security.BootstrapAdminHostedService>();
-builder.Services.AddControllers();
+builder.Services.AddControllers().AddJsonOptions(options =>
+    // Every timestamp this API emits is UTC; write it with an explicit offset so browsers stop
+    // reading a SQL Server DateTime as local time.
+    options.JsonSerializerOptions.Converters.Add(new Hospital.API.Serialization.UtcDateTimeJsonConverter()));
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy => policy
@@ -102,12 +105,25 @@ builder.Services.AddRateLimiter(options =>
 
 var app = builder.Build();
 app.UseMiddleware<ExceptionMiddleware>();
+app.UseMiddleware<SecurityHeadersMiddleware>();
 if (app.Environment.IsDevelopment()) { app.UseSwagger(); app.UseSwaggerUI(); }
 // Cloud hosts terminate TLS at their ingress. Enforce HTTPS at that ingress in Production;
 // local development uses Kestrel's HTTPS profile directly.
 if (app.Environment.IsDevelopment()) app.UseHttpsRedirection();
 app.UseDefaultFiles();
 app.UseStaticFiles();
+// The fallback authorization policy used to answer a missing asset with 401, which hid real
+// 404s from the browser and from monitoring. A request for a file that is not there is not
+// found; it is not a reason to ask anyone to sign in.
+app.Use(async (context, next) =>
+{
+    if (context.GetEndpoint() is null && Path.HasExtension(context.Request.Path))
+    {
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
+    await next(context);
+});
 app.UseCors("AllowFrontend");
 app.UseRateLimiter();
 app.UseAuthentication();
@@ -115,30 +131,18 @@ app.UseAuthorization();
 app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 app.MapGet("/health/release-preflight", async (IConfiguration configuration, HospitalDbContext db, CancellationToken cancellationToken) =>
 {
-    var configuredPassword = configuration["MEDICORE_DEMO_PASSWORD"] ?? configuration["BootstrapAdmin:Password"];
-    var targetConfigured = DisposableDatabaseTarget.IsExactTarget(configuration.GetConnectionString("DefaultConnection"));
-    var databaseConnectionSucceeded = false;
-    var databaseNameMatched = false;
-    var sqlDataSourceMatched = false;
-    var serverNameMatched = false;
+    // Anonymous, so it reports readiness only: no database name, endpoint, or password state.
+    // The expected target comes from configuration, not from code.
+    var expectedDatabase = configuration["Release:ExpectedDatabaseName"];
+    var expectedServer = configuration["Release:ExpectedServerName"];
     var databaseIdentityVerified = false;
-    if (targetConfigured)
+    if (DisposableDatabaseTarget.IsExactTarget(configuration.GetConnectionString("DefaultConnection"), expectedDatabase, expectedServer))
     {
         try
         {
             await db.Database.OpenConnectionAsync(cancellationToken);
-            databaseConnectionSucceeded = true;
             var sqlConnection = db.Database.GetDbConnection();
-            sqlDataSourceMatched = DisposableDatabaseTarget.IsExactTarget(sqlConnection.DataSource, sqlConnection.Database);
-            await using var command = db.Database.GetDbConnection().CreateCommand();
-            command.CommandText = "SELECT DB_NAME(), CONVERT(nvarchar(128), SERVERPROPERTY('ServerName'));";
-            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-            if (await reader.ReadAsync(cancellationToken))
-            {
-                databaseNameMatched = string.Equals(reader.GetString(0), "db83533", StringComparison.OrdinalIgnoreCase);
-                serverNameMatched = string.Equals(reader.GetString(1), "db83533.databaseasp.net", StringComparison.OrdinalIgnoreCase);
-                databaseIdentityVerified = sqlDataSourceMatched && databaseNameMatched;
-            }
+            databaseIdentityVerified = DisposableDatabaseTarget.IsExactTarget(sqlConnection.DataSource, sqlConnection.Database, expectedDatabase, expectedServer);
         }
         catch
         {
@@ -149,19 +153,11 @@ app.MapGet("/health/release-preflight", async (IConfiguration configuration, Hos
             await db.Database.CloseConnectionAsync();
         }
     }
-    var emailReady = Hospital.Infrastructure.Security.EmailProviderConfiguration.IsConfigured(
-        configuration, app.Environment);
     return Results.Ok(new
     {
         status = "ok",
-        authorizedDatabaseTargetConfigured = targetConfigured,
-        databaseConnectionSucceeded,
-        databaseNameMatched,
-        sqlDataSourceMatched,
-        serverNameMatched,
         databaseIdentityVerified,
-        demoPasswordConfigured = !string.IsNullOrWhiteSpace(configuredPassword) && configuredPassword.Length >= 16 && configuredPassword.Any(char.IsLetter) && configuredPassword.Any(char.IsDigit),
-        emailProviderConfigured = emailReady
+        emailProviderConfigured = Hospital.Infrastructure.Security.EmailProviderConfiguration.IsConfigured(configuration, app.Environment)
     });
 }).AllowAnonymous().RequireRateLimiting("public-auth");
 app.MapGet("/health/ready", async (HospitalDbContext db, CancellationToken cancellationToken) =>
@@ -182,6 +178,8 @@ app.MapGet("/health/ready", async (HospitalDbContext db, CancellationToken cance
     }
 }).AllowAnonymous();
 app.MapControllers();
+// An unknown API route is a 404, not the SPA document.
+app.MapFallback("/api/{**rest}", () => Results.NotFound()).AllowAnonymous();
 // The SPA document is public; frontend route guards enforce signed-in page access.
 app.MapFallbackToFile("index.html").AllowAnonymous();
 app.Run();
