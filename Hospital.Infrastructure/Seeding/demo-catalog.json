@@ -1,0 +1,1997 @@
+{
+  "password": "MediCoreDemo#2026",
+  "domain": "example.com",
+  "departments": [
+    {
+      "name": "Cardiology",
+      "description": "Interventional cardiology, heart failure and cardiac imaging for adults.",
+      "location": "Building A · 2nd floor",
+      "contactNumber": "+20 2 2365 4101"
+    },
+    {
+      "name": "Pediatrics",
+      "description": "Newborn care, child development and paediatric chest clinics.",
+      "location": "Building B · 1st floor",
+      "contactNumber": "+20 2 2365 4102"
+    },
+    {
+      "name": "Orthopedics",
+      "description": "Joint replacement, sports injuries and fracture clinics.",
+      "location": "Building C · Ground floor",
+      "contactNumber": "+20 2 2365 4103"
+    },
+    {
+      "name": "Dermatology",
+      "description": "Medical and cosmetic skin care, laser and phototherapy.",
+      "location": "Building A · 1st floor",
+      "contactNumber": "+20 2 2365 4104"
+    },
+    {
+      "name": "Internal Medicine",
+      "description": "Diabetes, endocrinology, digestive and general adult medicine.",
+      "location": "Building B · 2nd floor",
+      "contactNumber": "+20 2 2365 4105"
+    },
+    {
+      "name": "General Surgery",
+      "description": "Laparoscopic, colorectal and day-case surgery.",
+      "location": "Building C · 1st floor",
+      "contactNumber": "+20 2 2365 4106"
+    },
+    {
+      "name": "Obstetrics & Gynecology",
+      "description": "Antenatal care, high-risk pregnancy and fertility clinics.",
+      "location": "Building D · 1st floor",
+      "contactNumber": "+20 2 2365 4107"
+    },
+    {
+      "name": "ENT",
+      "description": "Ear, nose and throat clinics, audiology and sinus surgery.",
+      "location": "Building D · Ground floor",
+      "contactNumber": "+20 2 2365 4108"
+    }
+  ],
+  "specialties": [
+    {
+      "name": "Interventional Cardiology",
+      "department": "Cardiology"
+    },
+    {
+      "name": "Cardiac Electrophysiology",
+      "department": "Cardiology"
+    },
+    {
+      "name": "Neonatology",
+      "department": "Pediatrics"
+    },
+    {
+      "name": "Pediatric Pulmonology",
+      "department": "Pediatrics"
+    },
+    {
+      "name": "Joint Replacement Surgery",
+      "department": "Orthopedics"
+    },
+    {
+      "name": "Sports Medicine & Arthroscopy",
+      "department": "Orthopedics"
+    },
+    {
+      "name": "Cosmetic Dermatology",
+      "department": "Dermatology"
+    },
+    {
+      "name": "Pediatric Dermatology",
+      "department": "Dermatology"
+    },
+    {
+      "name": "Endocrinology & Diabetes",
+      "department": "Internal Medicine"
+    },
+    {
+      "name": "Gastroenterology & Hepatology",
+      "department": "Internal Medicine"
+    },
+    {
+      "name": "Laparoscopic Surgery",
+      "department": "General Surgery"
+    },
+    {
+      "name": "Colorectal Surgery",
+      "department": "General Surgery"
+    },
+    {
+      "name": "Maternal-Fetal Medicine",
+      "department": "Obstetrics & Gynecology"
+    },
+    {
+      "name": "Reproductive Endocrinology & Infertility",
+      "department": "Obstetrics & Gynecology"
+    },
+    {
+      "name": "Rhinology & Sinus Surgery",
+      "department": "ENT"
+    },
+    {
+      "name": "Audiology & Otology",
+      "department": "ENT"
+    }
+  ],
+  "doctors": [
+    {
+      "index": 0,
+      "name": "Dr. Yasmine Abdel-Rahman",
+      "email": "yasmine.abdelrahman@example.com",
+      "department": "Cardiology",
+      "specialty": "Interventional Cardiology",
+      "gender": "Female",
+      "dateOfBirth": "1979-04-18",
+      "phone": "+20 100 234 5678",
+      "address": "12 El-Nasr Street, Nasr City, Cairo",
+      "licence": "EG-MOH-31845",
+      "qualifications": "MBBCh, MSc Cardiology (Cairo University), FESC",
+      "years": 18,
+      "fee": 400,
+      "biography": "Interventional cardiologist working on coronary angiography and stent placement.",
+      "employment": "Full-time",
+      "availability": [
+        {
+          "dayOfWeek": 0,
+          "startsAt": "09:00",
+          "endsAt": "17:00"
+        },
+        {
+          "dayOfWeek": 1,
+          "startsAt": "09:00",
+          "endsAt": "17:00"
+        },
+        {
+          "dayOfWeek": 2,
+          "startsAt": "09:00",
+          "endsAt": "17:00"
+        },
+        {
+          "dayOfWeek": 3,
+          "startsAt": "09:00",
+          "endsAt": "17:00"
+        },
+        {
+          "dayOfWeek": 4,
+          "startsAt": "09:00",
+          "endsAt": "17:00"
+        }
+      ],
+      "reasons": [
+        "Chest pain evaluation",
+        "Follow-up for hypertension",
+        "Palpitations assessment",
+        "Echocardiogram review"
+      ]
+    },
+    {
+      "index": 1,
+      "name": "Dr. Ahmed El-Shazly",
+      "email": "ahmed.elshazly@example.com",
+      "department": "Pediatrics",
+      "specialty": "Neonatology",
+      "gender": "Male",
+      "dateOfBirth": "1983-11-02",
+      "phone": "+20 111 345 6789",
+      "address": "8 Makram Ebeid Street, Nasr City, Cairo",
+      "licence": "EG-MOH-40217",
+      "qualifications": "MBBCh, MD Pediatrics (Ain Shams University)",
+      "years": 12,
+      "fee": 300,
+      "biography": "Neonatologist covering newborn care and follow-up of premature infants.",
+      "employment": "Full-time",
+      "availability": [
+        {
+          "dayOfWeek": 0,
+          "startsAt": "10:00",
+          "endsAt": "18:00"
+        },
+        {
+          "dayOfWeek": 1,
+          "startsAt": "10:00",
+          "endsAt": "18:00"
+        },
+        {
+          "dayOfWeek": 2,
+          "startsAt": "10:00",
+          "endsAt": "18:00"
+        },
+        {
+          "dayOfWeek": 3,
+          "startsAt": "10:00",
+          "endsAt": "18:00"
+        },
+        {
+          "dayOfWeek": 4,
+          "startsAt": "10:00",
+          "endsAt": "18:00"
+        }
+      ],
+      "reasons": [
+        "Persistent cough in a child",
+        "Growth and development check",
+        "Vaccination review",
+        "Recurrent abdominal pain"
+      ]
+    },
+    {
+      "index": 2,
+      "name": "Dr. Khaled Mansour",
+      "email": "khaled.mansour@example.com",
+      "department": "Orthopedics",
+      "specialty": "Joint Replacement Surgery",
+      "gender": "Male",
+      "dateOfBirth": "1971-06-25",
+      "phone": "+20 122 456 7890",
+      "address": "45 Gameat El-Dowal El-Arabeya, Mohandessin, Giza",
+      "licence": "EG-MOH-27419",
+      "qualifications": "MBBCh, MSc Orthopedics, FRCS (Glasgow)",
+      "years": 22,
+      "fee": 450,
+      "biography": "Joint replacement surgeon for hip and knee arthroplasty.",
+      "employment": "Full-time",
+      "availability": [
+        {
+          "dayOfWeek": 6,
+          "startsAt": "09:00",
+          "endsAt": "15:00"
+        },
+        {
+          "dayOfWeek": 0,
+          "startsAt": "09:00",
+          "endsAt": "15:00"
+        },
+        {
+          "dayOfWeek": 1,
+          "startsAt": "09:00",
+          "endsAt": "15:00"
+        },
+        {
+          "dayOfWeek": 2,
+          "startsAt": "09:00",
+          "endsAt": "15:00"
+        },
+        {
+          "dayOfWeek": 3,
+          "startsAt": "09:00",
+          "endsAt": "15:00"
+        }
+      ],
+      "reasons": [
+        "Knee pain assessment",
+        "Fracture follow-up",
+        "Lower back pain assessment",
+        "Osteoarthritis review"
+      ]
+    },
+    {
+      "index": 3,
+      "name": "Dr. Heba Fouad",
+      "email": "heba.fouad@example.com",
+      "department": "Dermatology",
+      "specialty": "Cosmetic Dermatology",
+      "gender": "Female",
+      "dateOfBirth": "1988-09-14",
+      "phone": "+20 128 567 8901",
+      "address": "3 El-Hegaz Street, Heliopolis, Cairo",
+      "licence": "EG-MOH-45128",
+      "qualifications": "MBBCh, MSc Dermatology (Ain Shams University)",
+      "years": 9,
+      "fee": 350,
+      "biography": "Dermatologist treating acne, pigmentation and laser cases.",
+      "employment": "Full-time",
+      "availability": [
+        {
+          "dayOfWeek": 0,
+          "startsAt": "12:00",
+          "endsAt": "20:00"
+        },
+        {
+          "dayOfWeek": 1,
+          "startsAt": "12:00",
+          "endsAt": "20:00"
+        },
+        {
+          "dayOfWeek": 2,
+          "startsAt": "12:00",
+          "endsAt": "20:00"
+        },
+        {
+          "dayOfWeek": 3,
+          "startsAt": "12:00",
+          "endsAt": "20:00"
+        },
+        {
+          "dayOfWeek": 4,
+          "startsAt": "12:00",
+          "endsAt": "20:00"
+        }
+      ],
+      "reasons": [
+        "Acne treatment review",
+        "Eczema follow-up",
+        "Mole check",
+        "Hair loss consultation"
+      ]
+    },
+    {
+      "index": 4,
+      "name": "Dr. Tarek Selim",
+      "email": "tarek.selim@example.com",
+      "department": "Internal Medicine",
+      "specialty": "Endocrinology & Diabetes",
+      "gender": "Male",
+      "dateOfBirth": "1977-02-08",
+      "phone": "+20 100 678 9012",
+      "address": "22 Syria Street, Mohandessin, Giza",
+      "licence": "EG-MOH-33920",
+      "qualifications": "MBBCh, MD Internal Medicine (Cairo University), MRCP (UK)",
+      "years": 15,
+      "fee": 300,
+      "biography": "Internist running the diabetes and thyroid clinic.",
+      "employment": "Full-time",
+      "availability": [
+        {
+          "dayOfWeek": 0,
+          "startsAt": "09:00",
+          "endsAt": "16:00"
+        },
+        {
+          "dayOfWeek": 1,
+          "startsAt": "09:00",
+          "endsAt": "16:00"
+        },
+        {
+          "dayOfWeek": 2,
+          "startsAt": "09:00",
+          "endsAt": "16:00"
+        },
+        {
+          "dayOfWeek": 3,
+          "startsAt": "09:00",
+          "endsAt": "16:00"
+        },
+        {
+          "dayOfWeek": 4,
+          "startsAt": "09:00",
+          "endsAt": "16:00"
+        }
+      ],
+      "reasons": [
+        "Diabetes quarterly review",
+        "Thyroid function follow-up",
+        "Annual check-up",
+        "Reflux and indigestion"
+      ]
+    },
+    {
+      "index": 5,
+      "name": "Dr. Mona Kamel",
+      "email": "mona.kamel@example.com",
+      "department": "General Surgery",
+      "specialty": "Laparoscopic Surgery",
+      "gender": "Female",
+      "dateOfBirth": "1975-12-30",
+      "phone": "+20 115 789 0123",
+      "address": "17 El-Batal Ahmed Abdel-Aziz, Mohandessin, Giza",
+      "licence": "EG-MOH-29864",
+      "qualifications": "MBBCh, MSc General Surgery, MD (Cairo University)",
+      "years": 17,
+      "fee": 500,
+      "biography": "Laparoscopic surgeon for gallbladder and hernia day-case procedures.",
+      "employment": "Full-time",
+      "availability": [
+        {
+          "dayOfWeek": 0,
+          "startsAt": "08:00",
+          "endsAt": "14:00"
+        },
+        {
+          "dayOfWeek": 1,
+          "startsAt": "08:00",
+          "endsAt": "14:00"
+        },
+        {
+          "dayOfWeek": 2,
+          "startsAt": "08:00",
+          "endsAt": "14:00"
+        },
+        {
+          "dayOfWeek": 3,
+          "startsAt": "08:00",
+          "endsAt": "14:00"
+        },
+        {
+          "dayOfWeek": 4,
+          "startsAt": "08:00",
+          "endsAt": "14:00"
+        }
+      ],
+      "reasons": [
+        "Post-operative wound check",
+        "Gallstone consultation",
+        "Hernia assessment",
+        "Abdominal pain assessment"
+      ]
+    },
+    {
+      "index": 6,
+      "name": "Dr. Sherif Nabil",
+      "email": "sherif.nabil@example.com",
+      "department": "Obstetrics & Gynecology",
+      "specialty": "Maternal-Fetal Medicine",
+      "gender": "Male",
+      "dateOfBirth": "1973-07-19",
+      "phone": "+20 106 890 1234",
+      "address": "60 Mosaddak Street, Dokki, Giza",
+      "licence": "EG-MOH-25671",
+      "qualifications": "MBBCh, MD Obstetrics & Gynecology (Ain Shams University)",
+      "years": 20,
+      "fee": 450,
+      "biography": "High-risk pregnancy and antenatal ultrasound clinic.",
+      "employment": "Full-time",
+      "availability": [
+        {
+          "dayOfWeek": 6,
+          "startsAt": "10:00",
+          "endsAt": "18:00"
+        },
+        {
+          "dayOfWeek": 0,
+          "startsAt": "10:00",
+          "endsAt": "18:00"
+        },
+        {
+          "dayOfWeek": 1,
+          "startsAt": "10:00",
+          "endsAt": "18:00"
+        },
+        {
+          "dayOfWeek": 2,
+          "startsAt": "10:00",
+          "endsAt": "18:00"
+        },
+        {
+          "dayOfWeek": 3,
+          "startsAt": "10:00",
+          "endsAt": "18:00"
+        }
+      ],
+      "reasons": [
+        "Routine antenatal check",
+        "Fertility consultation",
+        "Postnatal follow-up",
+        "Menstrual irregularity review"
+      ]
+    },
+    {
+      "index": 7,
+      "name": "Dr. Rania Adel",
+      "email": "rania.adel@example.com",
+      "department": "ENT",
+      "specialty": "Rhinology & Sinus Surgery",
+      "gender": "Female",
+      "dateOfBirth": "1990-03-05",
+      "phone": "+20 120 901 2345",
+      "address": "31 El-Thawra Street, Heliopolis, Cairo",
+      "licence": "EG-MOH-47802",
+      "qualifications": "MBBCh, MSc ENT (Alexandria University)",
+      "years": 8,
+      "fee": 350,
+      "biography": "ENT surgeon with a sinus and allergy clinic.",
+      "employment": "Part-time",
+      "availability": [
+        {
+          "dayOfWeek": 0,
+          "startsAt": "11:00",
+          "endsAt": "19:00"
+        },
+        {
+          "dayOfWeek": 2,
+          "startsAt": "11:00",
+          "endsAt": "19:00"
+        },
+        {
+          "dayOfWeek": 4,
+          "startsAt": "11:00",
+          "endsAt": "19:00"
+        }
+      ],
+      "reasons": [
+        "Sinus pain and blocked nose",
+        "Hearing assessment",
+        "Recurrent tonsillitis",
+        "Ear infection follow-up"
+      ]
+    }
+  ],
+  "patients": [
+    {
+      "index": 0,
+      "name": "Mostafa Ibrahim",
+      "email": "mostafa.ibrahim@example.com",
+      "gender": "Male",
+      "dateOfBirth": "1988-05-12",
+      "phone": "+20 100 112 3344",
+      "address": "14 El-Batal Ahmed Abdel-Aziz, Mohandessin, Giza",
+      "emergencyContact": "Fatma Ibrahim · +20 100 112 3345",
+      "bloodType": "A+",
+      "primaryDoctor": "tarek.selim@example.com"
+    },
+    {
+      "index": 1,
+      "name": "Fatma Abdel-Aziz",
+      "email": "fatma.abdelaziz@example.com",
+      "gender": "Female",
+      "dateOfBirth": "1975-01-23",
+      "phone": "+20 111 223 4455",
+      "address": "9 Abbas El-Akkad Street, Nasr City, Cairo",
+      "emergencyContact": "Hany Abdel-Aziz · +20 111 223 4456",
+      "bloodType": "O+",
+      "primaryDoctor": "tarek.selim@example.com"
+    },
+    {
+      "index": 2,
+      "name": "Mahmoud Gamal",
+      "email": "mahmoud.gamal@example.com",
+      "gender": "Male",
+      "dateOfBirth": "1996-08-07",
+      "phone": "+20 122 334 5566",
+      "address": "5 Street 9, Maadi, Cairo",
+      "emergencyContact": "Sahar Gamal · +20 122 334 5567",
+      "bloodType": "B+",
+      "primaryDoctor": "khaled.mansour@example.com"
+    },
+    {
+      "index": 3,
+      "name": "Dalia Fathy",
+      "email": "dalia.fathy@example.com",
+      "gender": "Female",
+      "dateOfBirth": "1992-03-19",
+      "phone": "+20 128 445 6677",
+      "address": "27 El-Mirghany Street, Heliopolis, Cairo",
+      "emergencyContact": "Nabil Fathy · +20 128 445 6678",
+      "bloodType": "AB+",
+      "primaryDoctor": "heba.fouad@example.com"
+    },
+    {
+      "index": 4,
+      "name": "Hassan El-Sayed",
+      "email": "hassan.elsayed@example.com",
+      "gender": "Male",
+      "dateOfBirth": "1961-11-30",
+      "phone": "+20 100 556 7788",
+      "address": "18 Baghdad Street, Korba, Heliopolis, Cairo",
+      "emergencyContact": "Amal El-Sayed · +20 100 556 7789",
+      "bloodType": "A+",
+      "primaryDoctor": "yasmine.abdelrahman@example.com"
+    },
+    {
+      "index": 5,
+      "name": "Nada Farouk",
+      "email": "nada.farouk@example.com",
+      "gender": "Female",
+      "dateOfBirth": "2001-06-15",
+      "phone": "+20 115 667 8899",
+      "address": "12 El-Teseen Street, New Cairo",
+      "emergencyContact": "Farouk Amin · +20 115 667 8900",
+      "bloodType": "O-",
+      "primaryDoctor": "heba.fouad@example.com"
+    },
+    {
+      "index": 6,
+      "name": "Omar Sherif",
+      "email": "omar.sherif@example.com",
+      "gender": "Male",
+      "dateOfBirth": "2010-02-28",
+      "phone": "+20 101 778 9900",
+      "address": "7 El-Hay El-Asher, Sheikh Zayed, Giza",
+      "emergencyContact": "Maha Sherif · +20 101 778 9901",
+      "bloodType": "A+",
+      "primaryDoctor": "ahmed.elshazly@example.com"
+    },
+    {
+      "index": 7,
+      "name": "Salma Youssef",
+      "email": "salma.youssef@example.com",
+      "gender": "Female",
+      "dateOfBirth": "1984-09-09",
+      "phone": "+20 106 889 0011",
+      "address": "24 Brazil Street, Zamalek, Cairo",
+      "emergencyContact": "Tamer Youssef · +20 106 889 0012",
+      "bloodType": "B-",
+      "primaryDoctor": "sherif.nabil@example.com"
+    },
+    {
+      "index": 8,
+      "name": "Amr Naguib",
+      "email": "amr.naguib@example.com",
+      "gender": "Male",
+      "dateOfBirth": "1979-04-02",
+      "phone": "+20 112 990 1122",
+      "address": "33 El-Choueifat Street, 6th of October City, Giza",
+      "emergencyContact": "Nevine Naguib · +20 112 990 1123",
+      "bloodType": "O+",
+      "primaryDoctor": "mona.kamel@example.com"
+    },
+    {
+      "index": 9,
+      "name": "Yasmin Magdy",
+      "email": "yasmin.magdy@example.com",
+      "gender": "Female",
+      "dateOfBirth": "1994-12-21",
+      "phone": "+20 127 001 2233",
+      "address": "16 Shubra Street, Shubra El-Kheima, Qalyubia",
+      "emergencyContact": "Magdy Hanna · +20 127 001 2234",
+      "bloodType": "A-",
+      "primaryDoctor": "rania.adel@example.com"
+    },
+    {
+      "index": 10,
+      "name": "Khaled Abou-Zeid",
+      "email": "khaled.abouzeid@example.com",
+      "gender": "Male",
+      "dateOfBirth": "1957-07-11",
+      "phone": "+20 100 112 2255",
+      "address": "3 Abbassia Street, Abbassia, Cairo",
+      "emergencyContact": "Soad Abou-Zeid · +20 100 112 2256",
+      "bloodType": "AB-",
+      "primaryDoctor": "yasmine.abdelrahman@example.com"
+    },
+    {
+      "index": 11,
+      "name": "Hoda Ramadan",
+      "email": "hoda.ramadan@example.com",
+      "gender": "Female",
+      "dateOfBirth": "1968-10-27",
+      "phone": "+20 109 223 3366",
+      "address": "21 El-Haram Street, Haram, Giza",
+      "emergencyContact": "Sherine Ramadan · +20 109 223 3367",
+      "bloodType": "O+",
+      "primaryDoctor": "khaled.mansour@example.com"
+    }
+  ],
+  "appointments": [
+    {
+      "doctor": "tarek.selim@example.com",
+      "patient": "mostafa.ibrahim@example.com",
+      "weeksOffset": -2,
+      "weekday": 0,
+      "clinicMinute": 540,
+      "status": "Cancelled",
+      "reason": "Diabetes quarterly review",
+      "cancellationReason": "Patient could not attend.",
+      "createdDaysAgo": 16
+    },
+    {
+      "doctor": "tarek.selim@example.com",
+      "patient": "mostafa.ibrahim@example.com",
+      "weeksOffset": -1,
+      "weekday": 1,
+      "clinicMinute": 630,
+      "status": "Completed",
+      "reason": "Thyroid function follow-up",
+      "cancellationReason": null,
+      "createdDaysAgo": 16
+    },
+    {
+      "doctor": "yasmine.abdelrahman@example.com",
+      "patient": "mostafa.ibrahim@example.com",
+      "weeksOffset": 0,
+      "weekday": 2,
+      "clinicMinute": 720,
+      "status": "auto",
+      "reason": "Palpitations assessment",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "khaled.mansour@example.com",
+      "patient": "mostafa.ibrahim@example.com",
+      "weeksOffset": 1,
+      "weekday": 2,
+      "clinicMinute": 810,
+      "status": "Pending",
+      "reason": "Osteoarthritis review",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "tarek.selim@example.com",
+      "patient": "mostafa.ibrahim@example.com",
+      "weeksOffset": 2,
+      "weekday": 4,
+      "clinicMinute": 900,
+      "status": "Confirmed",
+      "reason": "Diabetes quarterly review",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "tarek.selim@example.com",
+      "patient": "fatma.abdelaziz@example.com",
+      "weeksOffset": -2,
+      "weekday": 1,
+      "clinicMinute": 600,
+      "status": "Completed",
+      "reason": "Thyroid function follow-up",
+      "cancellationReason": null,
+      "createdDaysAgo": 16
+    },
+    {
+      "doctor": "tarek.selim@example.com",
+      "patient": "fatma.abdelaziz@example.com",
+      "weeksOffset": -1,
+      "weekday": 2,
+      "clinicMinute": 690,
+      "status": "Completed",
+      "reason": "Annual check-up",
+      "cancellationReason": null,
+      "createdDaysAgo": 16
+    },
+    {
+      "doctor": "yasmine.abdelrahman@example.com",
+      "patient": "fatma.abdelaziz@example.com",
+      "weeksOffset": 0,
+      "weekday": 3,
+      "clinicMinute": 780,
+      "status": "auto",
+      "reason": "Echocardiogram review",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "yasmine.abdelrahman@example.com",
+      "patient": "fatma.abdelaziz@example.com",
+      "weeksOffset": 1,
+      "weekday": 4,
+      "clinicMinute": 870,
+      "status": "Confirmed",
+      "reason": "Chest pain evaluation",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "tarek.selim@example.com",
+      "patient": "fatma.abdelaziz@example.com",
+      "weeksOffset": 2,
+      "weekday": 0,
+      "clinicMinute": 540,
+      "status": "Confirmed",
+      "reason": "Thyroid function follow-up",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "khaled.mansour@example.com",
+      "patient": "mahmoud.gamal@example.com",
+      "weeksOffset": -2,
+      "weekday": 1,
+      "clinicMinute": 660,
+      "status": "Completed",
+      "reason": "Lower back pain assessment",
+      "cancellationReason": null,
+      "createdDaysAgo": 16
+    },
+    {
+      "doctor": "khaled.mansour@example.com",
+      "patient": "mahmoud.gamal@example.com",
+      "weeksOffset": -1,
+      "weekday": 2,
+      "clinicMinute": 750,
+      "status": "Completed",
+      "reason": "Osteoarthritis review",
+      "cancellationReason": null,
+      "createdDaysAgo": 16
+    },
+    {
+      "doctor": "mona.kamel@example.com",
+      "patient": "mahmoud.gamal@example.com",
+      "weeksOffset": 0,
+      "weekday": 4,
+      "clinicMinute": 780,
+      "status": "auto",
+      "reason": "Post-operative wound check",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "mona.kamel@example.com",
+      "patient": "mahmoud.gamal@example.com",
+      "weeksOffset": 1,
+      "weekday": 0,
+      "clinicMinute": 510,
+      "status": "Confirmed",
+      "reason": "Gallstone consultation",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "khaled.mansour@example.com",
+      "patient": "mahmoud.gamal@example.com",
+      "weeksOffset": 2,
+      "weekday": 0,
+      "clinicMinute": 660,
+      "status": "Cancelled",
+      "reason": "Lower back pain assessment",
+      "cancellationReason": "Patient could not attend.",
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "heba.fouad@example.com",
+      "patient": "dalia.fathy@example.com",
+      "weeksOffset": -2,
+      "weekday": 3,
+      "clinicMinute": 900,
+      "status": "Completed",
+      "reason": "Hair loss consultation",
+      "cancellationReason": null,
+      "createdDaysAgo": 16
+    },
+    {
+      "doctor": "heba.fouad@example.com",
+      "patient": "dalia.fathy@example.com",
+      "weeksOffset": -1,
+      "weekday": 4,
+      "clinicMinute": 990,
+      "status": "Completed",
+      "reason": "Acne treatment review",
+      "cancellationReason": null,
+      "createdDaysAgo": 16
+    },
+    {
+      "doctor": "rania.adel@example.com",
+      "patient": "dalia.fathy@example.com",
+      "weeksOffset": 0,
+      "weekday": 4,
+      "clinicMinute": 1020,
+      "status": "auto",
+      "reason": "Hearing assessment",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "rania.adel@example.com",
+      "patient": "dalia.fathy@example.com",
+      "weeksOffset": 1,
+      "weekday": 0,
+      "clinicMinute": 1110,
+      "status": "Pending",
+      "reason": "Recurrent tonsillitis",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "heba.fouad@example.com",
+      "patient": "dalia.fathy@example.com",
+      "weeksOffset": 2,
+      "weekday": 2,
+      "clinicMinute": 780,
+      "status": "Confirmed",
+      "reason": "Hair loss consultation",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "yasmine.abdelrahman@example.com",
+      "patient": "hassan.elsayed@example.com",
+      "weeksOffset": -2,
+      "weekday": 4,
+      "clinicMinute": 780,
+      "status": "Completed",
+      "reason": "Chest pain evaluation",
+      "cancellationReason": null,
+      "createdDaysAgo": 16
+    },
+    {
+      "doctor": "yasmine.abdelrahman@example.com",
+      "patient": "hassan.elsayed@example.com",
+      "weeksOffset": -1,
+      "weekday": 0,
+      "clinicMinute": 870,
+      "status": "Completed",
+      "reason": "Follow-up for hypertension",
+      "cancellationReason": null,
+      "createdDaysAgo": 16
+    },
+    {
+      "doctor": "tarek.selim@example.com",
+      "patient": "hassan.elsayed@example.com",
+      "weeksOffset": 0,
+      "weekday": 1,
+      "clinicMinute": 540,
+      "status": "auto",
+      "reason": "Annual check-up",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "khaled.mansour@example.com",
+      "patient": "hassan.elsayed@example.com",
+      "weeksOffset": 1,
+      "weekday": 1,
+      "clinicMinute": 690,
+      "status": "Confirmed",
+      "reason": "Osteoarthritis review",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "yasmine.abdelrahman@example.com",
+      "patient": "hassan.elsayed@example.com",
+      "weeksOffset": 2,
+      "weekday": 3,
+      "clinicMinute": 660,
+      "status": "Confirmed",
+      "reason": "Chest pain evaluation",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "heba.fouad@example.com",
+      "patient": "nada.farouk@example.com",
+      "weeksOffset": -2,
+      "weekday": 0,
+      "clinicMinute": 1020,
+      "status": "Completed",
+      "reason": "Eczema follow-up",
+      "cancellationReason": null,
+      "createdDaysAgo": 16
+    },
+    {
+      "doctor": "heba.fouad@example.com",
+      "patient": "nada.farouk@example.com",
+      "weeksOffset": -1,
+      "weekday": 1,
+      "clinicMinute": 1110,
+      "status": "Completed",
+      "reason": "Mole check",
+      "cancellationReason": null,
+      "createdDaysAgo": 16
+    },
+    {
+      "doctor": "rania.adel@example.com",
+      "patient": "nada.farouk@example.com",
+      "weeksOffset": 0,
+      "weekday": 2,
+      "clinicMinute": 660,
+      "status": "auto",
+      "reason": "Ear infection follow-up",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "rania.adel@example.com",
+      "patient": "nada.farouk@example.com",
+      "weeksOffset": 1,
+      "weekday": 4,
+      "clinicMinute": 750,
+      "status": "Confirmed",
+      "reason": "Sinus pain and blocked nose",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "heba.fouad@example.com",
+      "patient": "nada.farouk@example.com",
+      "weeksOffset": 2,
+      "weekday": 4,
+      "clinicMinute": 900,
+      "status": "Pending",
+      "reason": "Eczema follow-up",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "ahmed.elshazly@example.com",
+      "patient": "omar.sherif@example.com",
+      "weeksOffset": -2,
+      "weekday": 1,
+      "clinicMinute": 960,
+      "status": "Completed",
+      "reason": "Vaccination review",
+      "cancellationReason": null,
+      "createdDaysAgo": 16
+    },
+    {
+      "doctor": "ahmed.elshazly@example.com",
+      "patient": "omar.sherif@example.com",
+      "weeksOffset": -1,
+      "weekday": 2,
+      "clinicMinute": 1050,
+      "status": "Completed",
+      "reason": "Recurrent abdominal pain",
+      "cancellationReason": null,
+      "createdDaysAgo": 16
+    },
+    {
+      "doctor": "heba.fouad@example.com",
+      "patient": "omar.sherif@example.com",
+      "weeksOffset": 0,
+      "weekday": 3,
+      "clinicMinute": 780,
+      "status": "auto",
+      "reason": "Acne treatment review",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "rania.adel@example.com",
+      "patient": "omar.sherif@example.com",
+      "weeksOffset": 1,
+      "weekday": 0,
+      "clinicMinute": 810,
+      "status": "Pending",
+      "reason": "Hearing assessment",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "ahmed.elshazly@example.com",
+      "patient": "omar.sherif@example.com",
+      "weeksOffset": 2,
+      "weekday": 0,
+      "clinicMinute": 840,
+      "status": "Confirmed",
+      "reason": "Vaccination review",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "sherif.nabil@example.com",
+      "patient": "salma.youssef@example.com",
+      "weeksOffset": -2,
+      "weekday": 1,
+      "clinicMinute": 1020,
+      "status": "Completed",
+      "reason": "Menstrual irregularity review",
+      "cancellationReason": null,
+      "createdDaysAgo": 16
+    },
+    {
+      "doctor": "sherif.nabil@example.com",
+      "patient": "salma.youssef@example.com",
+      "weeksOffset": -1,
+      "weekday": 2,
+      "clinicMinute": 630,
+      "status": "Completed",
+      "reason": "Routine antenatal check",
+      "cancellationReason": null,
+      "createdDaysAgo": 16
+    },
+    {
+      "doctor": "tarek.selim@example.com",
+      "patient": "salma.youssef@example.com",
+      "weeksOffset": 0,
+      "weekday": 4,
+      "clinicMinute": 720,
+      "status": "auto",
+      "reason": "Thyroid function follow-up",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "tarek.selim@example.com",
+      "patient": "salma.youssef@example.com",
+      "weeksOffset": 1,
+      "weekday": 0,
+      "clinicMinute": 810,
+      "status": "Confirmed",
+      "reason": "Annual check-up",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "sherif.nabil@example.com",
+      "patient": "salma.youssef@example.com",
+      "weeksOffset": 2,
+      "weekday": 0,
+      "clinicMinute": 900,
+      "status": "Confirmed",
+      "reason": "Menstrual irregularity review",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "mona.kamel@example.com",
+      "patient": "amr.naguib@example.com",
+      "weeksOffset": -2,
+      "weekday": 3,
+      "clinicMinute": 600,
+      "status": "Completed",
+      "reason": "Post-operative wound check",
+      "cancellationReason": null,
+      "createdDaysAgo": 16
+    },
+    {
+      "doctor": "mona.kamel@example.com",
+      "patient": "amr.naguib@example.com",
+      "weeksOffset": -1,
+      "weekday": 4,
+      "clinicMinute": 690,
+      "status": "Cancelled",
+      "reason": "Gallstone consultation",
+      "cancellationReason": "Patient could not attend.",
+      "createdDaysAgo": 16
+    },
+    {
+      "doctor": "tarek.selim@example.com",
+      "patient": "amr.naguib@example.com",
+      "weeksOffset": 0,
+      "weekday": 0,
+      "clinicMinute": 780,
+      "status": "auto",
+      "reason": "Annual check-up",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "tarek.selim@example.com",
+      "patient": "amr.naguib@example.com",
+      "weeksOffset": 1,
+      "weekday": 1,
+      "clinicMinute": 870,
+      "status": "Confirmed",
+      "reason": "Reflux and indigestion",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "mona.kamel@example.com",
+      "patient": "amr.naguib@example.com",
+      "weeksOffset": 2,
+      "weekday": 2,
+      "clinicMinute": 600,
+      "status": "Pending",
+      "reason": "Post-operative wound check",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "rania.adel@example.com",
+      "patient": "yasmin.magdy@example.com",
+      "weeksOffset": -2,
+      "weekday": 0,
+      "clinicMinute": 720,
+      "status": "Cancelled",
+      "reason": "Hearing assessment",
+      "cancellationReason": "Patient could not attend.",
+      "createdDaysAgo": 16
+    },
+    {
+      "doctor": "rania.adel@example.com",
+      "patient": "yasmin.magdy@example.com",
+      "weeksOffset": -1,
+      "weekday": 2,
+      "clinicMinute": 810,
+      "status": "Completed",
+      "reason": "Recurrent tonsillitis",
+      "cancellationReason": null,
+      "createdDaysAgo": 16
+    },
+    {
+      "doctor": "heba.fouad@example.com",
+      "patient": "yasmin.magdy@example.com",
+      "weeksOffset": 0,
+      "weekday": 1,
+      "clinicMinute": 960,
+      "status": "auto",
+      "reason": "Hair loss consultation",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "heba.fouad@example.com",
+      "patient": "yasmin.magdy@example.com",
+      "weeksOffset": 1,
+      "weekday": 2,
+      "clinicMinute": 1050,
+      "status": "Pending",
+      "reason": "Acne treatment review",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "rania.adel@example.com",
+      "patient": "yasmin.magdy@example.com",
+      "weeksOffset": 2,
+      "weekday": 2,
+      "clinicMinute": 1080,
+      "status": "Confirmed",
+      "reason": "Hearing assessment",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "yasmine.abdelrahman@example.com",
+      "patient": "khaled.abouzeid@example.com",
+      "weeksOffset": -2,
+      "weekday": 0,
+      "clinicMinute": 660,
+      "status": "Completed",
+      "reason": "Palpitations assessment",
+      "cancellationReason": null,
+      "createdDaysAgo": 16
+    },
+    {
+      "doctor": "yasmine.abdelrahman@example.com",
+      "patient": "khaled.abouzeid@example.com",
+      "weeksOffset": -1,
+      "weekday": 1,
+      "clinicMinute": 750,
+      "status": "Completed",
+      "reason": "Echocardiogram review",
+      "cancellationReason": null,
+      "createdDaysAgo": 16
+    },
+    {
+      "doctor": "tarek.selim@example.com",
+      "patient": "khaled.abouzeid@example.com",
+      "weeksOffset": 0,
+      "weekday": 2,
+      "clinicMinute": 900,
+      "status": "auto",
+      "reason": "Diabetes quarterly review",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "khaled.mansour@example.com",
+      "patient": "khaled.abouzeid@example.com",
+      "weeksOffset": 1,
+      "weekday": 2,
+      "clinicMinute": 690,
+      "status": "Confirmed",
+      "reason": "Fracture follow-up",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "yasmine.abdelrahman@example.com",
+      "patient": "khaled.abouzeid@example.com",
+      "weeksOffset": 2,
+      "weekday": 4,
+      "clinicMinute": 540,
+      "status": "Confirmed",
+      "reason": "Palpitations assessment",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "khaled.mansour@example.com",
+      "patient": "hoda.ramadan@example.com",
+      "weeksOffset": -2,
+      "weekday": 0,
+      "clinicMinute": 840,
+      "status": "Completed",
+      "reason": "Osteoarthritis review",
+      "cancellationReason": null,
+      "createdDaysAgo": 16
+    },
+    {
+      "doctor": "khaled.mansour@example.com",
+      "patient": "hoda.ramadan@example.com",
+      "weeksOffset": -1,
+      "weekday": 1,
+      "clinicMinute": 570,
+      "status": "Completed",
+      "reason": "Knee pain assessment",
+      "cancellationReason": null,
+      "createdDaysAgo": 16
+    },
+    {
+      "doctor": "tarek.selim@example.com",
+      "patient": "hoda.ramadan@example.com",
+      "weeksOffset": 0,
+      "weekday": 3,
+      "clinicMinute": 540,
+      "status": "auto",
+      "reason": "Thyroid function follow-up",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "tarek.selim@example.com",
+      "patient": "hoda.ramadan@example.com",
+      "weeksOffset": 1,
+      "weekday": 4,
+      "clinicMinute": 630,
+      "status": "Confirmed",
+      "reason": "Annual check-up",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    },
+    {
+      "doctor": "khaled.mansour@example.com",
+      "patient": "hoda.ramadan@example.com",
+      "weeksOffset": 2,
+      "weekday": 6,
+      "clinicMinute": 840,
+      "status": "Pending",
+      "reason": "Osteoarthritis review",
+      "cancellationReason": null,
+      "createdDaysAgo": 2
+    }
+  ],
+  "medicalRecords": [
+    {
+      "patient": "mostafa.ibrahim@example.com",
+      "doctor": "yasmine.abdelrahman@example.com",
+      "recordType": "Visit",
+      "description": "Quarterly diabetes review",
+      "diagnosis": "Type 2 diabetes mellitus",
+      "clinicalNotes": "HbA1c trending down on metformin; advised on diet and a 30 minute walk most days.",
+      "treatmentPlan": "Continue metformin 500 mg twice daily; repeat HbA1c in three months.",
+      "followUpRecommendation": "Review in three months or sooner if home readings rise.",
+      "daysAgo": 13
+    },
+    {
+      "patient": "fatma.abdelaziz@example.com",
+      "doctor": "yasmine.abdelrahman@example.com",
+      "recordType": "Visit",
+      "description": "Hypertension follow-up",
+      "diagnosis": "Essential hypertension",
+      "clinicalNotes": "Home readings 135/85 on average. No headaches, no ankle swelling.",
+      "treatmentPlan": "Continue amlodipine 5 mg once daily; reduce salt intake.",
+      "followUpRecommendation": "Review in eight weeks with a home reading log.",
+      "daysAgo": 12
+    },
+    {
+      "patient": "mahmoud.gamal@example.com",
+      "doctor": "mona.kamel@example.com",
+      "recordType": "Visit",
+      "description": "Knee injury assessment",
+      "diagnosis": "Medial meniscus tear, right knee",
+      "clinicalNotes": "Twisting injury while playing football. Tenderness over the medial joint line, stable ligaments.",
+      "treatmentPlan": "Physiotherapy for six weeks; avoid pivoting sports.",
+      "followUpRecommendation": "Review if the knee locks or swells again.",
+      "daysAgo": 11
+    },
+    {
+      "patient": "dalia.fathy@example.com",
+      "doctor": "rania.adel@example.com",
+      "recordType": "Visit",
+      "description": "Acne review",
+      "diagnosis": "Acne vulgaris, moderate",
+      "clinicalNotes": "Inflammatory lesions on the cheeks improving on topical treatment.",
+      "treatmentPlan": "Continue adapalene gel at night and a gentle cleanser.",
+      "followUpRecommendation": "Review in six weeks.",
+      "daysAgo": 10
+    },
+    {
+      "patient": "hassan.elsayed@example.com",
+      "doctor": "tarek.selim@example.com",
+      "recordType": "Visit",
+      "description": "Cardiology follow-up",
+      "diagnosis": "Stable angina, hypertension",
+      "clinicalNotes": "Chest tightness only on heavy exertion, no rest pain. ECG unchanged.",
+      "treatmentPlan": "Continue bisoprolol and atorvastatin; carry glyceryl trinitrate spray.",
+      "followUpRecommendation": "Review in three months; stress test if symptoms change.",
+      "daysAgo": 13
+    },
+    {
+      "patient": "nada.farouk@example.com",
+      "doctor": "rania.adel@example.com",
+      "recordType": "Visit",
+      "description": "Eczema follow-up",
+      "diagnosis": "Atopic dermatitis",
+      "clinicalNotes": "Dry patches on the forearms and neck, milder than the last visit.",
+      "treatmentPlan": "Emollients twice daily; hydrocortisone 1% for flare-ups only.",
+      "followUpRecommendation": "Review in two months.",
+      "daysAgo": 12
+    },
+    {
+      "patient": "omar.sherif@example.com",
+      "doctor": "heba.fouad@example.com",
+      "recordType": "Visit",
+      "description": "Sore throat assessment",
+      "diagnosis": "Acute tonsillitis",
+      "clinicalNotes": "Fever for three days with enlarged tonsils and no cough.",
+      "treatmentPlan": "Amoxicillin for seven days, warm fluids and rest.",
+      "followUpRecommendation": "Return if the fever lasts past 48 hours.",
+      "daysAgo": 11
+    },
+    {
+      "patient": "salma.youssef@example.com",
+      "doctor": "tarek.selim@example.com",
+      "recordType": "Visit",
+      "description": "Antenatal check",
+      "diagnosis": "Second trimester pregnancy, normal progress",
+      "clinicalNotes": "Fetal heart heard, fundal height on dates, blood pressure normal.",
+      "treatmentPlan": "Continue folic acid and iron; anomaly scan booked.",
+      "followUpRecommendation": "Next antenatal visit in four weeks.",
+      "daysAgo": 10
+    },
+    {
+      "patient": "amr.naguib@example.com",
+      "doctor": "tarek.selim@example.com",
+      "recordType": "Visit",
+      "description": "Gallstone consultation",
+      "diagnosis": "Symptomatic cholelithiasis",
+      "clinicalNotes": "Right upper quadrant pain after fatty meals; ultrasound confirms stones.",
+      "treatmentPlan": "Listed for laparoscopic cholecystectomy; low fat diet meanwhile.",
+      "followUpRecommendation": "Pre-operative assessment in two weeks.",
+      "daysAgo": 13
+    },
+    {
+      "patient": "yasmin.magdy@example.com",
+      "doctor": "heba.fouad@example.com",
+      "recordType": "Visit",
+      "description": "Sinus assessment",
+      "diagnosis": "Chronic rhinosinusitis",
+      "clinicalNotes": "Nasal blockage and facial pressure for more than twelve weeks.",
+      "treatmentPlan": "Saline irrigation twice daily and a nasal steroid spray.",
+      "followUpRecommendation": "Review in six weeks; CT sinuses if no improvement.",
+      "daysAgo": 12
+    },
+    {
+      "patient": "khaled.abouzeid@example.com",
+      "doctor": "tarek.selim@example.com",
+      "recordType": "Visit",
+      "description": "Arrhythmia review",
+      "diagnosis": "Paroxysmal atrial fibrillation",
+      "clinicalNotes": "Two short episodes since the last visit, both settled. On anticoagulation.",
+      "treatmentPlan": "Continue apixaban; avoid caffeine in the evening.",
+      "followUpRecommendation": "Review in three months with a Holter.",
+      "daysAgo": 11
+    },
+    {
+      "patient": "hoda.ramadan@example.com",
+      "doctor": "tarek.selim@example.com",
+      "recordType": "Visit",
+      "description": "Knee osteoarthritis review",
+      "diagnosis": "Bilateral knee osteoarthritis",
+      "clinicalNotes": "Pain on stairs, worse on the left. No effusion.",
+      "treatmentPlan": "Physiotherapy, weight management and paracetamol as needed.",
+      "followUpRecommendation": "Review in three months; consider imaging if pain increases.",
+      "daysAgo": 10
+    }
+  ],
+  "clinicalFacts": [
+    {
+      "patient": "mostafa.ibrahim@example.com",
+      "doctor": "yasmine.abdelrahman@example.com",
+      "kind": "Allergy",
+      "name": "Penicillin",
+      "details": "Recorded at registration.",
+      "daysAgo": 13
+    },
+    {
+      "patient": "mostafa.ibrahim@example.com",
+      "doctor": "yasmine.abdelrahman@example.com",
+      "kind": "ChronicDisease",
+      "name": "Hypertension",
+      "details": "Ongoing follow-up in the clinic.",
+      "daysAgo": 13
+    },
+    {
+      "patient": "fatma.abdelaziz@example.com",
+      "doctor": "yasmine.abdelrahman@example.com",
+      "kind": "Allergy",
+      "name": "No known drug allergies",
+      "details": "Recorded at registration.",
+      "daysAgo": 12
+    },
+    {
+      "patient": "fatma.abdelaziz@example.com",
+      "doctor": "yasmine.abdelrahman@example.com",
+      "kind": "ChronicDisease",
+      "name": "Type 2 diabetes mellitus",
+      "details": "Ongoing follow-up in the clinic.",
+      "daysAgo": 12
+    },
+    {
+      "patient": "mahmoud.gamal@example.com",
+      "doctor": "mona.kamel@example.com",
+      "kind": "Allergy",
+      "name": "NSAIDs",
+      "details": "Recorded at registration.",
+      "daysAgo": 11
+    },
+    {
+      "patient": "mahmoud.gamal@example.com",
+      "doctor": "mona.kamel@example.com",
+      "kind": "ChronicDisease",
+      "name": "Asthma",
+      "details": "Ongoing follow-up in the clinic.",
+      "daysAgo": 11
+    },
+    {
+      "patient": "dalia.fathy@example.com",
+      "doctor": "rania.adel@example.com",
+      "kind": "Allergy",
+      "name": "Dust mites",
+      "details": "Recorded at registration.",
+      "daysAgo": 10
+    },
+    {
+      "patient": "dalia.fathy@example.com",
+      "doctor": "rania.adel@example.com",
+      "kind": "ChronicDisease",
+      "name": "Allergic rhinitis",
+      "details": "Ongoing follow-up in the clinic.",
+      "daysAgo": 10
+    },
+    {
+      "patient": "hassan.elsayed@example.com",
+      "doctor": "tarek.selim@example.com",
+      "kind": "Allergy",
+      "name": "Penicillin",
+      "details": "Recorded at registration.",
+      "daysAgo": 13
+    },
+    {
+      "patient": "hassan.elsayed@example.com",
+      "doctor": "tarek.selim@example.com",
+      "kind": "ChronicDisease",
+      "name": "Ischaemic heart disease",
+      "details": "Ongoing follow-up in the clinic.",
+      "daysAgo": 13
+    },
+    {
+      "patient": "nada.farouk@example.com",
+      "doctor": "rania.adel@example.com",
+      "kind": "Allergy",
+      "name": "No known drug allergies",
+      "details": "Recorded at registration.",
+      "daysAgo": 12
+    },
+    {
+      "patient": "nada.farouk@example.com",
+      "doctor": "rania.adel@example.com",
+      "kind": "ChronicDisease",
+      "name": "Atopic dermatitis",
+      "details": "Ongoing follow-up in the clinic.",
+      "daysAgo": 12
+    },
+    {
+      "patient": "omar.sherif@example.com",
+      "doctor": "heba.fouad@example.com",
+      "kind": "Allergy",
+      "name": "No known drug allergies",
+      "details": "Recorded at registration.",
+      "daysAgo": 11
+    },
+    {
+      "patient": "omar.sherif@example.com",
+      "doctor": "heba.fouad@example.com",
+      "kind": "ChronicDisease",
+      "name": "None recorded",
+      "details": "Ongoing follow-up in the clinic.",
+      "daysAgo": 11
+    },
+    {
+      "patient": "salma.youssef@example.com",
+      "doctor": "tarek.selim@example.com",
+      "kind": "Allergy",
+      "name": "Latex",
+      "details": "Recorded at registration.",
+      "daysAgo": 10
+    },
+    {
+      "patient": "salma.youssef@example.com",
+      "doctor": "tarek.selim@example.com",
+      "kind": "ChronicDisease",
+      "name": "None recorded",
+      "details": "Ongoing follow-up in the clinic.",
+      "daysAgo": 10
+    },
+    {
+      "patient": "amr.naguib@example.com",
+      "doctor": "tarek.selim@example.com",
+      "kind": "Allergy",
+      "name": "No known drug allergies",
+      "details": "Recorded at registration.",
+      "daysAgo": 13
+    },
+    {
+      "patient": "amr.naguib@example.com",
+      "doctor": "tarek.selim@example.com",
+      "kind": "ChronicDisease",
+      "name": "None recorded",
+      "details": "Ongoing follow-up in the clinic.",
+      "daysAgo": 13
+    },
+    {
+      "patient": "yasmin.magdy@example.com",
+      "doctor": "heba.fouad@example.com",
+      "kind": "Allergy",
+      "name": "Dust mites",
+      "details": "Recorded at registration.",
+      "daysAgo": 12
+    },
+    {
+      "patient": "yasmin.magdy@example.com",
+      "doctor": "heba.fouad@example.com",
+      "kind": "ChronicDisease",
+      "name": "Chronic rhinosinusitis",
+      "details": "Ongoing follow-up in the clinic.",
+      "daysAgo": 12
+    },
+    {
+      "patient": "khaled.abouzeid@example.com",
+      "doctor": "tarek.selim@example.com",
+      "kind": "Allergy",
+      "name": "Sulfa drugs",
+      "details": "Recorded at registration.",
+      "daysAgo": 11
+    },
+    {
+      "patient": "khaled.abouzeid@example.com",
+      "doctor": "tarek.selim@example.com",
+      "kind": "ChronicDisease",
+      "name": "Atrial fibrillation",
+      "details": "Ongoing follow-up in the clinic.",
+      "daysAgo": 11
+    },
+    {
+      "patient": "hoda.ramadan@example.com",
+      "doctor": "tarek.selim@example.com",
+      "kind": "Allergy",
+      "name": "NSAIDs",
+      "details": "Recorded at registration.",
+      "daysAgo": 10
+    },
+    {
+      "patient": "hoda.ramadan@example.com",
+      "doctor": "tarek.selim@example.com",
+      "kind": "ChronicDisease",
+      "name": "Osteoarthritis",
+      "details": "Ongoing follow-up in the clinic.",
+      "daysAgo": 10
+    }
+  ],
+  "vitalSigns": [
+    {
+      "patient": "mostafa.ibrahim@example.com",
+      "doctor": "yasmine.abdelrahman@example.com",
+      "temperatureCelsius": 36.7,
+      "pulseBpm": 78,
+      "systolicMmHg": 138,
+      "diastolicMmHg": 86,
+      "respiratoryRate": 18,
+      "weightKg": 92.0,
+      "heightCm": 176.0,
+      "oxygenSaturationPercent": 98,
+      "daysAgo": 13
+    },
+    {
+      "patient": "fatma.abdelaziz@example.com",
+      "doctor": "yasmine.abdelrahman@example.com",
+      "temperatureCelsius": 36.5,
+      "pulseBpm": 82,
+      "systolicMmHg": 142,
+      "diastolicMmHg": 90,
+      "respiratoryRate": 17,
+      "weightKg": 78.5,
+      "heightCm": 160.0,
+      "oxygenSaturationPercent": 97,
+      "daysAgo": 12
+    },
+    {
+      "patient": "mahmoud.gamal@example.com",
+      "doctor": "mona.kamel@example.com",
+      "temperatureCelsius": 36.8,
+      "pulseBpm": 70,
+      "systolicMmHg": 122,
+      "diastolicMmHg": 78,
+      "respiratoryRate": 16,
+      "weightKg": 84.0,
+      "heightCm": 181.0,
+      "oxygenSaturationPercent": 99,
+      "daysAgo": 11
+    },
+    {
+      "patient": "dalia.fathy@example.com",
+      "doctor": "rania.adel@example.com",
+      "temperatureCelsius": 36.6,
+      "pulseBpm": 74,
+      "systolicMmHg": 118,
+      "diastolicMmHg": 76,
+      "respiratoryRate": 16,
+      "weightKg": 61.0,
+      "heightCm": 165.0,
+      "oxygenSaturationPercent": 99,
+      "daysAgo": 10
+    },
+    {
+      "patient": "hassan.elsayed@example.com",
+      "doctor": "tarek.selim@example.com",
+      "temperatureCelsius": 36.9,
+      "pulseBpm": 68,
+      "systolicMmHg": 148,
+      "diastolicMmHg": 88,
+      "respiratoryRate": 18,
+      "weightKg": 80.0,
+      "heightCm": 172.0,
+      "oxygenSaturationPercent": 96,
+      "daysAgo": 13
+    },
+    {
+      "patient": "nada.farouk@example.com",
+      "doctor": "rania.adel@example.com",
+      "temperatureCelsius": 36.4,
+      "pulseBpm": 88,
+      "systolicMmHg": 112,
+      "diastolicMmHg": 72,
+      "respiratoryRate": 15,
+      "weightKg": 56.0,
+      "heightCm": 163.0,
+      "oxygenSaturationPercent": 99,
+      "daysAgo": 12
+    },
+    {
+      "patient": "omar.sherif@example.com",
+      "doctor": "heba.fouad@example.com",
+      "temperatureCelsius": 37.4,
+      "pulseBpm": 102,
+      "systolicMmHg": 108,
+      "diastolicMmHg": 66,
+      "respiratoryRate": 20,
+      "weightKg": 42.5,
+      "heightCm": 158.0,
+      "oxygenSaturationPercent": 97,
+      "daysAgo": 11
+    },
+    {
+      "patient": "salma.youssef@example.com",
+      "doctor": "tarek.selim@example.com",
+      "temperatureCelsius": 36.7,
+      "pulseBpm": 84,
+      "systolicMmHg": 118,
+      "diastolicMmHg": 74,
+      "respiratoryRate": 16,
+      "weightKg": 68.0,
+      "heightCm": 167.0,
+      "oxygenSaturationPercent": 99,
+      "daysAgo": 10
+    },
+    {
+      "patient": "amr.naguib@example.com",
+      "doctor": "tarek.selim@example.com",
+      "temperatureCelsius": 36.8,
+      "pulseBpm": 76,
+      "systolicMmHg": 128,
+      "diastolicMmHg": 82,
+      "respiratoryRate": 17,
+      "weightKg": 88.0,
+      "heightCm": 179.0,
+      "oxygenSaturationPercent": 98,
+      "daysAgo": 13
+    },
+    {
+      "patient": "yasmin.magdy@example.com",
+      "doctor": "heba.fouad@example.com",
+      "temperatureCelsius": 36.5,
+      "pulseBpm": 72,
+      "systolicMmHg": 116,
+      "diastolicMmHg": 74,
+      "respiratoryRate": 16,
+      "weightKg": 59.0,
+      "heightCm": 161.0,
+      "oxygenSaturationPercent": 99,
+      "daysAgo": 12
+    },
+    {
+      "patient": "khaled.abouzeid@example.com",
+      "doctor": "tarek.selim@example.com",
+      "temperatureCelsius": 36.6,
+      "pulseBpm": 66,
+      "systolicMmHg": 134,
+      "diastolicMmHg": 80,
+      "respiratoryRate": 17,
+      "weightKg": 74.0,
+      "heightCm": 170.0,
+      "oxygenSaturationPercent": 96,
+      "daysAgo": 11
+    },
+    {
+      "patient": "hoda.ramadan@example.com",
+      "doctor": "tarek.selim@example.com",
+      "temperatureCelsius": 36.7,
+      "pulseBpm": 80,
+      "systolicMmHg": 146,
+      "diastolicMmHg": 88,
+      "respiratoryRate": 18,
+      "weightKg": 86.0,
+      "heightCm": 168.0,
+      "oxygenSaturationPercent": 98,
+      "daysAgo": 10
+    }
+  ],
+  "prescriptions": [
+    {
+      "patient": "mostafa.ibrahim@example.com",
+      "doctor": "yasmine.abdelrahman@example.com",
+      "medication": "Metformin",
+      "dosage": "500 mg",
+      "frequency": "Twice daily after meals",
+      "duration": "90 days",
+      "daysAgo": 13
+    },
+    {
+      "patient": "fatma.abdelaziz@example.com",
+      "doctor": "yasmine.abdelrahman@example.com",
+      "medication": "Amlodipine",
+      "dosage": "5 mg",
+      "frequency": "Once daily",
+      "duration": "60 days",
+      "daysAgo": 12
+    },
+    {
+      "patient": "dalia.fathy@example.com",
+      "doctor": "rania.adel@example.com",
+      "medication": "Adapalene gel",
+      "dosage": "0.1%",
+      "frequency": "Once daily at night",
+      "duration": "45 days",
+      "daysAgo": 10
+    },
+    {
+      "patient": "hassan.elsayed@example.com",
+      "doctor": "tarek.selim@example.com",
+      "medication": "Atorvastatin",
+      "dosage": "20 mg",
+      "frequency": "Once daily at night",
+      "duration": "90 days",
+      "daysAgo": 13
+    },
+    {
+      "patient": "nada.farouk@example.com",
+      "doctor": "rania.adel@example.com",
+      "medication": "Cetirizine",
+      "dosage": "10 mg",
+      "frequency": "Once daily",
+      "duration": "30 days",
+      "daysAgo": 12
+    },
+    {
+      "patient": "omar.sherif@example.com",
+      "doctor": "heba.fouad@example.com",
+      "medication": "Amoxicillin",
+      "dosage": "500 mg",
+      "frequency": "Three times daily",
+      "duration": "7 days",
+      "daysAgo": 11
+    },
+    {
+      "patient": "salma.youssef@example.com",
+      "doctor": "tarek.selim@example.com",
+      "medication": "Ferrous sulfate",
+      "dosage": "200 mg",
+      "frequency": "Once daily",
+      "duration": "90 days",
+      "daysAgo": 10
+    },
+    {
+      "patient": "amr.naguib@example.com",
+      "doctor": "tarek.selim@example.com",
+      "medication": "Hyoscine butylbromide",
+      "dosage": "10 mg",
+      "frequency": "Three times daily as needed",
+      "duration": "14 days",
+      "daysAgo": 13
+    },
+    {
+      "patient": "yasmin.magdy@example.com",
+      "doctor": "heba.fouad@example.com",
+      "medication": "Mometasone nasal spray",
+      "dosage": "50 mcg",
+      "frequency": "Two sprays each nostril daily",
+      "duration": "60 days",
+      "daysAgo": 12
+    },
+    {
+      "patient": "khaled.abouzeid@example.com",
+      "doctor": "tarek.selim@example.com",
+      "medication": "Apixaban",
+      "dosage": "5 mg",
+      "frequency": "Twice daily",
+      "duration": "180 days",
+      "daysAgo": 11
+    },
+    {
+      "patient": "hoda.ramadan@example.com",
+      "doctor": "tarek.selim@example.com",
+      "medication": "Paracetamol",
+      "dosage": "500 mg",
+      "frequency": "Up to three times daily as needed",
+      "duration": "30 days",
+      "daysAgo": 10
+    }
+  ],
+  "labResults": [
+    {
+      "patient": "mostafa.ibrahim@example.com",
+      "doctor": "yasmine.abdelrahman@example.com",
+      "testName": "HbA1c",
+      "resultSummary": "7.1 percent, above target",
+      "status": "Available",
+      "daysAgo": 13
+    },
+    {
+      "patient": "fatma.abdelaziz@example.com",
+      "doctor": "yasmine.abdelrahman@example.com",
+      "testName": "Lipid profile",
+      "resultSummary": "LDL 2.4 mmol/L, within target",
+      "status": "Available",
+      "daysAgo": 12
+    },
+    {
+      "patient": "dalia.fathy@example.com",
+      "doctor": "rania.adel@example.com",
+      "testName": "Vitamin D",
+      "resultSummary": "18 ng/mL, low",
+      "status": "Abnormal",
+      "daysAgo": 10
+    },
+    {
+      "patient": "hassan.elsayed@example.com",
+      "doctor": "tarek.selim@example.com",
+      "testName": "Troponin",
+      "resultSummary": "Negative",
+      "status": "Available",
+      "daysAgo": 13
+    },
+    {
+      "patient": "nada.farouk@example.com",
+      "doctor": "rania.adel@example.com",
+      "testName": "Complete blood count",
+      "resultSummary": "Within normal limits",
+      "status": "Available",
+      "daysAgo": 12
+    },
+    {
+      "patient": "omar.sherif@example.com",
+      "doctor": "heba.fouad@example.com",
+      "testName": "Throat swab",
+      "resultSummary": "Group A streptococcus positive",
+      "status": "Abnormal",
+      "daysAgo": 11
+    },
+    {
+      "patient": "salma.youssef@example.com",
+      "doctor": "tarek.selim@example.com",
+      "testName": "Blood group and antibody screen",
+      "resultSummary": "O positive, no antibodies",
+      "status": "Available",
+      "daysAgo": 10
+    },
+    {
+      "patient": "amr.naguib@example.com",
+      "doctor": "tarek.selim@example.com",
+      "testName": "Abdominal ultrasound",
+      "resultSummary": "Multiple gallstones, no duct dilatation",
+      "status": "Abnormal",
+      "daysAgo": 13
+    },
+    {
+      "patient": "yasmin.magdy@example.com",
+      "doctor": "heba.fouad@example.com",
+      "testName": "CT sinuses",
+      "resultSummary": "Mucosal thickening, maxillary sinuses",
+      "status": "Available",
+      "daysAgo": 12
+    },
+    {
+      "patient": "khaled.abouzeid@example.com",
+      "doctor": "tarek.selim@example.com",
+      "testName": "TSH",
+      "resultSummary": "2.1 mIU/L, normal",
+      "status": "Available",
+      "daysAgo": 11
+    },
+    {
+      "patient": "hoda.ramadan@example.com",
+      "doctor": "tarek.selim@example.com",
+      "testName": "X-ray both knees",
+      "resultSummary": "Medial compartment narrowing, left worse",
+      "status": "Available",
+      "daysAgo": 10
+    }
+  ]
+}
