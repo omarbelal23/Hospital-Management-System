@@ -3,6 +3,17 @@ name: Build and test
 on:
   push:
     branches: [main]
+    # Docs-only commits skip CI so they do not trigger a deploy: both deploy workflows run on this
+    # workflow's completion, and a red verification on a README change reads as a broken project.
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - '**/*.png'
+      - '**/*.jpg'
+      - '**/*.jpeg'
+      - '**/*.gif'
+      - '**/*.svg'
+      - '**/*.webp'
   pull_request:
     branches: [main]
 
