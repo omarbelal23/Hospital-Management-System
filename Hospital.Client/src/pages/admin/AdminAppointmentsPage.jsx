@@ -15,7 +15,7 @@ export default function AdminAppointmentsPage() {
   const [doctors, setDoctors] = useState([]); const [departments, setDepartments] = useState([]); const [data, setData] = useState(null); const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const [refresh, setRefresh] = useState(0);
   const [cancelling, setCancelling] = useState(null); const [reason, setReason] = useState(''); const [busy, setBusy] = useState(false); const [formError, setFormError] = useState(''); const toast = useToast();
   useEffect(() => { const c = new AbortController(); Promise.all([adminApi.doctors({ page: 1, size: 100 }, c.signal), adminApi.departments({ page: 1, size: 100 }, c.signal)])
-    .then(([d, dep]) => { setDoctors(d.items); setDepartments(dep.items); }).catch((e) => { if (!c.signal.aborted) setError(getApiError(e)); }); return () => c.abort(); }, [refresh]);
+    .then(([d, dep]) => { setDoctors(Array.isArray(d?.items) ? d.items : []); setDepartments(Array.isArray(dep?.items) ? dep.items : []); }).catch((e) => { if (!c.signal.aborted) setError(getApiError(e)); }); return () => c.abort(); }, [refresh]);
   useEffect(() => { const c = new AbortController(); setLoading(true); setError('');
     adminApi.appointments({ search: debouncedSearch || undefined, from: from || undefined, to: to || undefined, status: status || undefined, doctorId: doctorId || undefined, patientId: patientId || undefined, departmentId: departmentId || undefined, page, size: 20 }, c.signal)
       .then(setData).catch((e) => { if (!c.signal.aborted) setError(getApiError(e)); }).finally(() => { if (!c.signal.aborted) setLoading(false); }); return () => c.abort();

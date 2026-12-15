@@ -20,7 +20,7 @@ export default function AdminDoctorsPage() {
 
   useEffect(() => { const c = new AbortController();
     Promise.all([adminApi.departments({ page: 1, size: 100, active: true }, c.signal), adminApi.specialties({ page: 1, size: 100, active: true }, c.signal)])
-      .then(([d, s]) => { setDepartments(d.items); setSpecialties(s.items); }).catch((e) => { if (!c.signal.aborted) setError(getApiError(e)); });
+      .then(([d, s]) => { setDepartments(Array.isArray(d?.items) ? d.items : []); setSpecialties(Array.isArray(s?.items) ? s.items : []); }).catch((e) => { if (!c.signal.aborted) setError(getApiError(e)); });
     return () => c.abort();
   }, [refresh]);
   useEffect(() => { const c = new AbortController(); setLoading(true); setError('');
