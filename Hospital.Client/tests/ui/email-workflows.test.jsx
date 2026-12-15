@@ -32,10 +32,12 @@ describe('MediCore email workflows', () => {
     const user = userEvent.setup();
     authApi.requestPasswordReset.mockResolvedValue({ message: 'If the verified account exists, a reset code will be sent.' });
     renderRoute('/forgot-password', <ForgotPasswordPage />);
+    expect(screen.queryAllByLabelText(/Digit \d of 6/)).toHaveLength(0);
     await user.type(screen.getByLabelText('Email address'), 'person@example.test');
     await user.click(screen.getByRole('button', { name: /^send code$/i }));
     expect(authApi.requestPasswordReset).toHaveBeenCalledWith({ email: 'person@example.test' });
     expect(await screen.findByRole('status')).toHaveTextContent(/reset code will be sent/i);
+    expect(screen.getAllByLabelText(/Digit \d of 6/)).toHaveLength(6);
   });
 
   it('verifies the code before showing the password step, and keeps the email static there', async () => {
@@ -67,7 +69,8 @@ describe('MediCore email workflows', () => {
     await user.paste('000000');
     await user.click(screen.getByRole('button', { name: /verify code/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/invalid, expired, or no longer usable/i);
-    expect(screen.getByLabelText('Email address')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Email address')).not.toBeInTheDocument();
+    expect(screen.getByText('person@example.test')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /send a new code/i })).toBeInTheDocument();
     expect(authApi.resetPassword).not.toHaveBeenCalled();
   });
