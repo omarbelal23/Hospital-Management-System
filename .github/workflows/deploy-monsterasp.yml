@@ -96,8 +96,12 @@ jobs:
           SERVER_USERNAME: ${{ secrets.SERVER_USERNAME }}
           SERVER_PASSWORD: ${{ secrets.SERVER_PASSWORD }}
         run: |
-          $msdeploy = 'C:\Program Files (x86)\IIS\Microsoft Web Deploy V3\msdeploy.exe'
-          if (-not (Test-Path -LiteralPath $msdeploy)) { throw 'Microsoft Web Deploy is not installed on this runner.' }
+          $msdeployCandidates = @(
+            'C:\Program Files (x86)\IIS\Microsoft Web Deploy V3\msdeploy.exe',
+            'C:\Program Files\IIS\Microsoft Web Deploy V3\msdeploy.exe'
+          ) + @(Get-ChildItem -Path 'C:\Program Files*\IIS\Microsoft Web Deploy*\msdeploy.exe' -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+          $msdeploy = $msdeployCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $msdeploy) { throw 'Microsoft Web Deploy (msdeploy.exe) was not found on this runner.' }
           foreach ($name in 'WEBSITE_NAME', 'SERVER_COMPUTER_NAME', 'SERVER_USERNAME', 'SERVER_PASSWORD') {
             if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) {
               throw "Required GitHub Actions secret $name is empty or unavailable."
@@ -193,10 +197,10 @@ jobs:
               throw 'The deployed runtime preflight route was not served by the current API; check the WebDeploy content path.'
             }
             $preflight = $preflightResponse.Content | ConvertFrom-Json
-            if (-not $preflight.authorizedDatabaseTargetConfigured) { throw 'MonsterASP runtime ConnectionStrings__DefaultConnection does not identify the authorized database target.' }
-            if (-not $preflight.databaseConnectionSucceeded) { throw 'The hosted API could not open the configured SQL connection; no schema changes were made.' }
-            if (-not $preflight.databaseNameMatched -or -not $preflight.sqlDataSourceMatched) { throw 'The hosted SQL connection did not use the confirmed Local Access endpoint and authorized database; no schema changes were made.' }
-            if (-not $preflight.databaseIdentityVerified) { throw 'Hosted SQL read-only identity verification was incomplete; no schema changes were made.' }
+            # The endpoint reports readiness only; it never returns the database name or endpoint.
+            if (-not $preflight.databaseIdentityVerified) {
+              throw 'The hosted API could not verify its database target. Check ConnectionStrings__DefaultConnection, Release__ExpectedDatabaseName and Release__ExpectedServerName in the MonsterASP environment settings; no schema changes were made.'
+            }
             if (-not $preflight.emailProviderConfigured) { throw 'The configured email provider is incomplete; email verification and password reset are not ready.' }
             Write-Output 'Runtime release preflight passed; this run did not connect to or modify the database.'
             $contract = Invoke-WebRequest -Uri "$baseUrl/api/user/login" -Method Post -ContentType 'application/json' -Body '{}' -SkipHttpErrorCheck -TimeoutSec 20

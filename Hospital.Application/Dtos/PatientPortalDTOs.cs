@@ -25,7 +25,8 @@ public sealed class AppointmentStatusDTO
     [Required, RegularExpression("^(Confirmed|Rejected|Completed|Cancelled)$")] public string Status { get; set; } = string.Empty;
 }
 
-public sealed record DoctorAvailabilityDTO(int DayOfWeek, TimeOnly StartsAtUtc, TimeOnly EndsAtUtc);
+/// <summary>Working hours are clinic (Cairo) wall-clock times, not UTC.</summary>
+public sealed record DoctorAvailabilityDTO(int DayOfWeek, TimeOnly StartsAt, TimeOnly EndsAt);
 public sealed record DoctorTimeOffWriteDTO(DateTime StartsAtUtc, DateTime EndsAtUtc, string? Reason);
 public sealed record AvailableSlotDTO(DateTime StartsAtUtc);
 
@@ -95,6 +96,9 @@ public sealed record PrescriptionDTO(int Id, string Medication, string Dosage, s
 public sealed record LabResultDTO(int Id, string TestName, string? ResultSummary, string Status, string? FileName, DateTime ResultDate, string? DoctorName, bool HasFile);
 public sealed record NotificationDTO(int Id, string Title, string Message, string Kind, DateTime CreatedAt, DateTime? ReadAt);
 public sealed record LabResultDownloadDTO(byte[] Content, string ContentType, string FileName);
+public sealed record DoctorPatientChartDTO(int PatientId, string? Name, int Age, string? Gender, string? BloodType, string? PhoneNumber,
+    IReadOnlyList<MedicalRecordDTO> MedicalHistory, IReadOnlyList<PrescriptionDTO> Prescriptions, IReadOnlyList<LabResultDTO> LabResults,
+    IReadOnlyList<PatientClinicalFactDTO> ClinicalFacts, IReadOnlyList<PatientVitalSignDTO> VitalSigns);
 public sealed record PatientDashboardDTO(PatientProfileDTO Profile, IReadOnlyList<AppointmentDTO> UpcomingAppointments,
     IReadOnlyList<AppointmentDTO> PreviousAppointments, IReadOnlyList<MedicalRecordDTO> MedicalRecords,
     IReadOnlyList<PrescriptionDTO> Prescriptions, IReadOnlyList<LabResultDTO> LabResults,

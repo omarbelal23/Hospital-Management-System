@@ -33,3 +33,6 @@ Hospital.API/Models/oracleJdk-27/
 DATABASE-INTEGRITY-REPORT.md
 work/
 DEPLOYMENT-READINESS-REPORT.md
+
+# Built SPA assets copied into the API for local runs
+**/wwwroot/

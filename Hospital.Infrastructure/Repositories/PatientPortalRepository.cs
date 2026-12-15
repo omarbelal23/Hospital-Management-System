@@ -1,4 +1,5 @@
 using System.Data;
+using Hospital.Application;
 using Hospital.Application.Abstractions.Repositories;
 using Hospital.Domain.Entities;
 using Hospital.Infrastructure.Data;
@@ -21,11 +22,16 @@ public sealed class PatientPortalRepository(HospitalDbContext db) : IPatientPort
     }
     public Task<List<Doctor>> GetDoctorDirectoryAsync(string? search, CancellationToken ct = default)
     {
-        var query = db.Doctors.AsNoTracking();
+        // Patients may only see doctors who can actually take an appointment: the doctor
+        // record and its sign-in account must be active, and so must the department.
+        var query = db.Doctors.AsNoTracking().Include(d => d.SpecialtyInfo)
+            .Where(d => d.IsActive && (d.User == null || d.User.IsActive) && (d.Department == null || d.Department.IsActive));
         if (!string.IsNullOrWhiteSpace(search))
         {
             var pattern = $"%{search.Trim()}%";
-            query = query.Where(d => (d.Name != null && EF.Functions.Like(d.Name, pattern)) || (d.Specialty != null && EF.Functions.Like(d.Specialty, pattern)));
+            query = query.Where(d => (d.Name != null && EF.Functions.Like(d.Name, pattern))
+                || (d.SpecialtyInfo != null && EF.Functions.Like(d.SpecialtyInfo.Name, pattern))
+                || (d.Specialty != null && EF.Functions.Like(d.Specialty, pattern)));
         }
         return query.OrderBy(d => d.Name).ToListAsync(ct);
     }
@@ -61,8 +67,11 @@ public sealed class PatientPortalRepository(HospitalDbContext db) : IPatientPort
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var active = db.Appointments.Where(a => a.Status != "Cancelled" && a.Status != "Rejected" && a.Status != "Completed");
         var end = appointment.StartsAt.AddMinutes(30);
-        var scheduled = await db.DoctorAvailabilities.AnyAsync(x => x.DoctorId == appointment.DoctorId && x.DayOfWeek == (int)appointment.StartsAt.DayOfWeek
-            && x.StartsAtUtc <= TimeOnly.FromDateTime(appointment.StartsAt) && x.EndsAtUtc >= TimeOnly.FromDateTime(end), ct);
+        // Clinic working hours are Cairo wall-clock times; the appointment instant is UTC.
+        var clinicStart = ClinicTime.ToClinic(appointment.StartsAt);
+        var clinicEnd = clinicStart.AddMinutes(30);
+        var scheduled = await db.DoctorAvailabilities.AnyAsync(x => x.DoctorId == appointment.DoctorId && x.DayOfWeek == (int)clinicStart.DayOfWeek
+            && x.StartsAtUtc <= TimeOnly.FromDateTime(clinicStart) && x.EndsAtUtc >= TimeOnly.FromDateTime(clinicEnd), ct);
         var timeOff = await db.DoctorTimeOffs.AnyAsync(x => x.DoctorId == appointment.DoctorId && x.StartsAtUtc < end && x.EndsAtUtc > appointment.StartsAt, ct);
         var doctorConflict = await active.AnyAsync(a => a.DoctorId == appointment.DoctorId && a.StartsAt < end && a.StartsAt.AddMinutes(30) > appointment.StartsAt, ct);
         var patientConflict = await active.AnyAsync(a => a.PatientId == appointment.PatientId && a.StartsAt < end && a.StartsAt.AddMinutes(30) > appointment.StartsAt, ct);

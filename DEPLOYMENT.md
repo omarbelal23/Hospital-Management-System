@@ -16,14 +16,19 @@ Deployment remains disabled for both automatic and manual runs until all three r
 - `PRODUCTION_MIGRATIONS_READY`
 - `PRODUCTION_CONFIGURATION_READY`
 
-The production application also needs the usual protected environment settings for the SQL connection, JWT, allowed hosts, exact CORS origin, and a configured email provider. For zero-budget Gmail SMTP, set `Email__Provider=GmailSmtp`, `Email__Gmail__Username`, `Email__Gmail__AppPassword`, `Email__From` (the same Gmail address), and `Email__PublicAppUrl`. App Passwords require eligible Google account settings and Gmail limits/restrictions apply. Resend remains available with an authenticated custom sender domain and its API key. Apply and back up the reviewed migrations manually before setting the migration readiness variable. Automatic CI-triggered deployments never apply migrations; a manual dispatch can request the guarded forward-only migration marker only after all three readiness gates are true and the operator explicitly selects that input. Keep deployment secrets in repository Actions secrets, not files or chat:
+The production application also needs the usual protected environment settings for the SQL connection, JWT, allowed hosts, exact CORS origin, and a configured email provider. Two further settings identify the database this deployment is allowed to touch, and they replace the values that used to be compiled into `Program.cs`:
 
-- `WEBSITE_NAME`
-- `SERVER_COMPUTER_NAME`
-- `SERVER_USERNAME`
-- `SERVER_PASSWORD`
+- `Release__ExpectedDatabaseName` — the hosted catalog name.
+- `Release__ExpectedServerName` — the hosted SQL endpoint (the `tcp:` prefix and `,1433` suffix are accepted).
 
-These values are available from the website's MonsterASP Deploy page after Web Deploy has been enabled. The workflow deploys only after successful CI and the readiness gates; it does not run while any gate is missing, including for manual dispatch. At the latest deployment audit, GitHub exposed the names of all four repository secrets, but their values are intentionally unreadable and their validity or WebDeploy enablement cannot be confirmed without a deployment attempt. None of the three required repository Actions variables was configured, so the deployment job was skipped. Do not set the migration or configuration readiness variables until the production database, backup, and hosting configuration have been verified.
+The forward-migration guard and `/health/release-preflight` both compare the live connection against these values. With them unset, no target is considered authorized and the preflight reports `databaseIdentityVerified: false`, which fails the deployment check by design. For zero-budget Gmail SMTP, set `Email__Provider=GmailSmtp`, `Email__Gmail__Username`, `Email__Gmail__AppPassword`, `Email__From` (the same Gmail address), and `Email__PublicAppUrl`. App Passwords require eligible Google account settings and Gmail limits/restrictions apply. Resend remains available with an authenticated custom sender domain and its API key. Apply and back up the reviewed migrations manually before setting the migration readiness variable. Automatic CI-triggered deployments never apply migrations; a manual dispatch can request the guarded forward-only migration marker only after all three readiness gates are true and the operator explicitly selects that input. Keep deployment secrets in repository Actions secrets, not files or chat:
+
+- `WEBSITE_NAME` (site name from the Deploy card)
+- `SERVER_COMPUTER_NAME` (Web Deploy host, port 8172)
+- `SERVER_USERNAME` (Web Deploy login)
+- `SERVER_PASSWORD` (Web Deploy password)
+
+These values are available from the website's MonsterASP Deploy page after Web Deploy has been enabled (Control Panel -> Websites -> your site -> Deploy -> Visual Studio access -> enable WebDeploy). MonsterASP's own GitHub Actions guide documents the same four values with the same names, so the workflow matches the host's supported method: Web Deploy on TCP 8172, driven by `msdeploy.exe` on a Windows runner. `SERVER_COMPUTER_NAME` must be the host:port form the panel shows, and `WEBSITE_NAME` the site name from the same card. The workflow deploys only after successful CI and the readiness gates; it does not run while any gate is missing, including for manual dispatch. At the latest deployment audit, GitHub exposed the names of all four repository secrets, but their values are intentionally unreadable and their validity or WebDeploy enablement cannot be confirmed without a deployment attempt. None of the three required repository Actions variables was configured, so the deployment job was skipped. Do not set the migration or configuration readiness variables until the production database, backup, and hosting configuration have been verified.
 
 ## Production rollout checklist
 

@@ -38,7 +38,7 @@ describe('patient medical profile and booking', () => {
     const day = new Date(startsAtUtc).toISOString().slice(0, 10);
     await user.type(screen.getByLabelText('Date'), day);
     await waitFor(() => expect(patientPortalApi.availableSlots).toHaveBeenCalledWith('7', day));
-    await user.selectOptions(await screen.findByLabelText('Available appointment time (UTC)'), startsAtUtc);
+    await user.selectOptions(await screen.findByLabelText('Available appointment time (Cairo time (Africa/Cairo))'), startsAtUtc);
     await user.click(screen.getByRole('button', { name: 'Request appointment' }));
     await waitFor(() => expect(patientPortalApi.book).toHaveBeenCalledWith(expect.objectContaining({ doctorId: 7, startsAt: startsAtUtc })));
   });

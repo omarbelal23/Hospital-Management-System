@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import useDebouncedValue from '../../hooks/useDebouncedValue.js';
 import { adminApi } from '../../services/adminApi.js';
 import { getApiError } from '../../services/http.js';
+import { formatClinicDateTime } from '../../utils/clinicTime.js';
 import { AdminError, AdminLoading, AdminPager, AdminSearch, AdminTable } from './AdminShared.jsx';
 
 export default function AdminAuditPage() {
@@ -11,7 +12,7 @@ export default function AdminAuditPage() {
     .then(setData).catch((e) => { if (!c.signal.aborted) setError(getApiError(e)); }).finally(() => { if (!c.signal.aborted) setLoading(false); }); return () => c.abort();
   }, [debouncedSearch, from, to, page, reload]);
   const columns = [
-    { key: 'occurredAtUtc', label: 'Time', render: (r) => new Date(r.occurredAtUtc).toLocaleString() },
+    { key: 'occurredAtUtc', label: 'Time', render: (r) => formatClinicDateTime(r.occurredAtUtc) },
     { key: 'action', label: 'Action', render: (r) => <strong>{r.action}</strong> },
     { key: 'entityType', label: 'Record', render: (r) => `${r.entityType} #${r.entityId}` },
     { key: 'actorUserId', label: 'Admin user' }, { key: 'actorRole', label: 'Role' },

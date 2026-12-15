@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { useToast } from '../../context/ToastContext.jsx';
 import { adminApi } from '../../services/adminApi.js';
 import { getApiError } from '../../services/http.js';
+import { formatClinicDate, formatClinicDateTime } from '../../utils/clinicTime.js';
 import { EmptyState, ErrorState, LoadingState, StatCard } from '../../components/UI.jsx';
 
 export default function AdminDashboardPage() {
@@ -39,10 +40,10 @@ export default function AdminDashboardPage() {
     </div>
     <div className="dashboard-grid dashboard-grid-bottom">
       <section className="surface-card admin-recent-card"><div className="card-heading card-heading-tight"><div><div className="section-eyebrow">PATIENT ACCOUNTS</div><h2>Recent registrations</h2><p>Newest accounts from the database.</p></div><Link className="button button-secondary button-small" to="/admin/patients">All patients</Link></div>
-        {data.recentRegistrations?.length ? <div className="admin-recent-list">{data.recentRegistrations.map((row) => <div key={row.id}><span className="avatar avatar-patient">{row.name.slice(0, 1).toUpperCase()}</span><div><strong>{row.name}</strong><small>{row.email} · {new Date(row.registeredAtUtc).toLocaleDateString()}</small></div><span className={`badge ${row.emailVerified && row.isActive ? 'badge-green' : 'badge-amber'}`}>{!row.isActive ? 'Inactive' : row.emailVerified ? 'Verified' : 'Unverified'}</span></div>)}</div> : <EmptyState title="No registrations yet" message="Recent patient accounts will appear here." icon={Users} />}
+        {data.recentRegistrations?.length ? <div className="admin-recent-list">{data.recentRegistrations.map((row) => <div key={row.id}><span className="avatar avatar-patient">{row.name.slice(0, 1).toUpperCase()}</span><div><strong>{row.name}</strong><small>{row.email} · {formatClinicDate(row.registeredAtUtc)}</small></div><span className={`badge ${row.emailVerified && row.isActive ? 'badge-green' : 'badge-amber'}`}>{!row.isActive ? 'Inactive' : row.emailVerified ? 'Verified' : 'Unverified'}</span></div>)}</div> : <EmptyState title="No registrations yet" message="Recent patient accounts will appear here." icon={Users} />}
       </section>
       <section className="surface-card admin-recent-card"><div className="card-heading card-heading-tight"><div><div className="section-eyebrow">SCHEDULE</div><h2>Recent appointments</h2><p>Latest appointment requests and visits.</p></div><Link className="button button-secondary button-small" to="/admin/appointments">All appointments</Link></div>
-        {data.recentAppointments?.length ? <div className="admin-recent-list">{data.recentAppointments.map((row) => <div key={row.id}><span className="admin-calendar-icon"><CalendarDays size={17} /></span><div><strong>{row.patientName} <span>with</span> {row.doctorName}</strong><small>{new Date(row.startsAt).toLocaleString()}</small></div><span className="badge badge-blue">{row.status}</span></div>)}</div> : <EmptyState title="No appointments yet" message="New appointments will appear here." icon={CalendarDays} />}
+        {data.recentAppointments?.length ? <div className="admin-recent-list">{data.recentAppointments.map((row) => <div key={row.id}><span className="admin-calendar-icon"><CalendarDays size={17} /></span><div><strong>{row.patientName} <span>with</span> {row.doctorName}</strong><small>{formatClinicDateTime(row.startsAt)}</small></div><span className="badge badge-blue">{row.status}</span></div>)}</div> : <EmptyState title="No appointments yet" message="New appointments will appear here." icon={CalendarDays} />}
       </section>
     </div>
     <div className="admin-dashboard-footnote">All statistics and charts are calculated by backend database queries. <button className="link-button" onClick={() => setReload((x) => x + 1)}>Refresh data</button></div>
