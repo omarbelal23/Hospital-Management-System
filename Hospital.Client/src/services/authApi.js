@@ -21,6 +21,10 @@ export const authApi = {
     const { data } = await http.post('/User/forgot-password', details, { skipSessionReset: true });
     return data;
   },
+  async verifyResetCode(details) {
+    const { data } = await http.post('/User/forgot-password/verify', details, { skipSessionReset: true });
+    return data;
+  },
   async resetPassword(details) {
     const { data } = await http.post('/User/reset-password', details, { skipSessionReset: true });
     return data;

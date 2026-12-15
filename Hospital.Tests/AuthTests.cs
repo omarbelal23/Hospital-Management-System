@@ -123,7 +123,12 @@ public sealed class AuthTests
         await env.Service.VerifyEmailAsync("patient@example.com", env.Email.LastCode!);
         var oldHash = env.Repository.Users[0].HashedPassword;
         Assert.True((await env.Service.RequestPasswordResetAsync("patient@example.com")).Succeeded);
-        Assert.True((await env.Service.ResetPasswordAsync("patient@example.com", env.Email.LastCode!, "NewSecure456789", default)).Succeeded);
+        var verified = await env.Service.VerifyPasswordResetCodeAsync("patient@example.com", env.Email.LastCode!);
+        Assert.True(verified.Succeeded);
+        Assert.False(string.IsNullOrWhiteSpace(verified.Ticket));
+        Assert.True((await env.Service.ResetPasswordAsync(verified.Ticket!, "NewSecure456789", default)).Succeeded);
+        // The ticket is single use.
+        Assert.False((await env.Service.ResetPasswordAsync(verified.Ticket!, "AnotherSecure456789", default)).Succeeded);
         Assert.NotEqual(oldHash, env.Repository.Users[0].HashedPassword);
         Assert.Null(await env.Service.LoginAsync("patient@example.com", "SecurePass123"));
         Assert.Equal("test-token", await env.Service.LoginAsync("patient@example.com", "NewSecure456789"));
@@ -233,7 +238,7 @@ public sealed class AuthTests
         public UserService Service { get; }
         public TestEnvironment()
         {
-            Service = new UserService(Repository, new PasswordHasher<User>(), new PasswordHasher<EmailVerification>(), new FakeTokens(), Email, Clock);
+            Service = new UserService(Repository, new PasswordHasher<User>(), new PasswordHasher<EmailVerification>(), new FakeTokens(), Email, new PasswordResetTicketService("test-signing-key-for-password-reset-tickets", Clock), Clock);
         }
     }
 

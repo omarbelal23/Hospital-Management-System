@@ -9,6 +9,7 @@ public interface IUserService
     Task<AuthFlowResult> VerifyEmailAsync(string email, string code, CancellationToken ct = default);
     Task<AuthFlowResult> ResendVerificationAsync(string email, CancellationToken ct = default);
     Task<AuthFlowResult> RequestPasswordResetAsync(string email, CancellationToken ct = default);
-    Task<AuthFlowResult> ResetPasswordAsync(string email, string code, string newPassword, CancellationToken ct = default);
+    Task<PasswordResetTicketResult> VerifyPasswordResetCodeAsync(string email, string code, CancellationToken ct = default);
+    Task<AuthFlowResult> ResetPasswordAsync(string ticket, string newPassword, CancellationToken ct = default);
     Task<AuthFlowResult> ActivateDoctorAsync(string email, string code, string password, CancellationToken ct = default);
 }
