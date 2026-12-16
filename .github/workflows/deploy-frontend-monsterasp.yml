@@ -119,7 +119,7 @@ jobs:
       - name: Verify MediCore frontend and API health
         shell: pwsh
         run: |
-          $baseUrl = 'https://hospital-management-omar.runasp.net'
+          $baseUrl = 'https://medicore-clinic.runasp.net'
           $healthy = $false
           for ($attempt = 1; $attempt -le 12; $attempt++) {
             try {

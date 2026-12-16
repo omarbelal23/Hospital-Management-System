@@ -2,7 +2,7 @@
 
 ## Current hosting address and custom domains
 
-The current canonical address is `https://hospital-management-omar.runasp.net/`. The client metadata and social preview use that address. MonsterASP's current help says a custom domain can be attached only to a Premium website, requires a separately registered domain, and needs its own HTTPS certificate. No purchase, DNS change, or hosting account change has been made. Check the site's current plan in the MonsterASP control panel before enabling the custom-domain flow.
+The current canonical address is `https://medicore-clinic.runasp.net/`. The earlier address, `https://hospital-management-omar.runasp.net/`, is kept temporarily as a fallback on the same database and is retired once a deploy to the canonical address has been verified. The client metadata and social preview use that address. MonsterASP's current help says a custom domain can be attached only to a Premium website, requires a separately registered domain, and needs its own HTTPS certificate. No purchase, DNS change, or hosting account change has been made. Check the site's current plan in the MonsterASP control panel before enabling the custom-domain flow.
 
 ## CI and gated deployment
 
